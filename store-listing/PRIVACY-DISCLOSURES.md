@@ -57,6 +57,5 @@ Current public URL after repository publication:
 
 `https://github.com/lmerega/proton-mail-checker/blob/main/docs/PRIVACY.md`
 
-Replace it later with a stable page on the project website, recommended:
-
-`https://www.lucamerega.it/libremailforproton/privacy.php`
+Keep this URL until a separate public privacy-policy page is deliberately
+published by the project owner.

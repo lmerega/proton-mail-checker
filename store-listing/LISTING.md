@@ -9,7 +9,6 @@
 - Official website (now): `https://github.com/lmerega/proton-mail-checker`
 - Support URL: `https://github.com/lmerega/proton-mail-checker/issues`
 - Privacy URL (now): `https://github.com/lmerega/proton-mail-checker/blob/main/docs/PRIVACY.md`
-- Future website: `https://www.lucamerega.it/libremailforproton/`
 
 ## English
 

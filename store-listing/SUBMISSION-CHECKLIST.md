@@ -17,7 +17,7 @@
 - [ ] Upload five screenshots from `assets/screenshots/` in numerical order.
 - [ ] Upload `assets/promo/small-promo-440x280.png`.
 - [ ] Optionally upload `assets/promo/marquee-1400x560.png`.
-- [ ] Official URL: public GitHub repository until the landing page is online.
+- [ ] Official URL: public GitHub repository.
 - [ ] Support URL: GitHub Issues.
 
 ## Privacy practices
