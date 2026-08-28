@@ -1,5 +1,7 @@
 # LibreMail for Proton
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-lmerega-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/lmerega)
+
 LibreMail is an unofficial, free and open-source Chrome extension that lets
 you check and manage Proton Mail from the browser toolbar.
 
