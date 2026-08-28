@@ -28,9 +28,13 @@ foreach ($file in $rootFiles) {
   Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $stageDir
 }
 
+# Development-only source maps are not needed by Chrome and needlessly expose
+# build internals in the Web Store package.
+Get-ChildItem -LiteralPath $stageDir -Recurse -File -Filter '*.map' |
+  Remove-Item -Force
+
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
 Remove-Item -LiteralPath $stageDir -Recurse -Force
 
 Write-Output $zipPath
-

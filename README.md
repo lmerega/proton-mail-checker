@@ -1,42 +1,70 @@
 # LibreMail for Proton
 
-LibreMail is a free and open-source Chrome extension for checking and managing
-Proton Mail from the browser toolbar. It supports multiple accounts, encrypted
-message reading, compose and reply, attachments, notifications and calendar
-invitations through a focused LibreMail interface with essential preferences.
+LibreMail is an unofficial, free and open-source Chrome extension that lets
+you check and manage Proton Mail from the browser toolbar.
 
-> **Early fork notice:** use a dedicated Proton account without sensitive mail
-> for the first manual tests. Proton's service interfaces can change and this
-> independent project is not affiliated with Proton AG.
+> LibreMail is an independent community project. It is not affiliated with,
+> endorsed by or sponsored by Proton AG. Proton and Proton Mail are trademarks
+> of their respective owner.
 
-## Principles
+![LibreMail inbox](store-listing/assets/screenshots/01-dark-inbox.png)
 
-- Every extension feature is available without a subscription or license key.
-- Mail traffic goes directly between the extension and Proton services.
-- No analytics, advertising, telemetry or project-owned application server.
-- Credentials and session data are never synchronized through Chrome Sync.
-- Chrome Manifest V3 with no remotely hosted executable code.
+## Highlights
 
-## Development install
+- Multiple Proton Mail accounts in one dark, compact inbox.
+- Background unread checks and optional desktop notifications.
+- Local message preview, reply, compose and attachment handling.
+- Mark as read, archive, snooze, move, label, star and delete actions.
+- Calendar invitation support and verification-code detection.
+- No subscription, advertising, analytics or project-operated mail server.
+- Chrome Manifest V3; no remotely hosted executable code.
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Choose this repository folder.
+All mail traffic goes directly between the extension and Proton services.
+LibreMail does not proxy or copy messages through a server operated by this
+project.
 
-Start with a dedicated test account. See `SECURITY.md` and
-`docs/THREAT_MODEL.md` before using an important mailbox.
+## Install from source
 
-## Checks and Chrome Web Store package
+1. Download or clone this repository.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode**.
+4. Choose **Load unpacked** and select the repository root.
+
+For an early test, use a dedicated Proton account that does not contain
+sensitive mail. Proton's private service interfaces can change independently
+of this project.
+
+## Build the Chrome Web Store package
+
+Requires Node.js 22 or newer and PowerShell:
 
 ```powershell
 npm run check
 npm run package
 ```
 
-The package command creates `artifacts/libremail-for-proton-<version>-chrome.zip`.
+The package is written to
+`artifacts/libremail-for-proton-<version>-chrome.zip`, with `manifest.json` at
+the ZIP root.
 
-## Attribution and license
+## Privacy and security
 
-This project is a modified MIT-licensed fork of **Mail Checker for Proton Mail
-1.13.3** by Bjoern Olausson. See `LICENSE` and `NOTICE.md`.
+- [Privacy policy](docs/PRIVACY.md)
+- [Security policy](SECURITY.md)
+- [Threat model](docs/THREAT_MODEL.md)
+- [Chrome permissions explained](store-listing/PERMISSIONS.md)
+
+Credentials, tokens and mailbox data are used only to provide the extension's
+mail features. The project has no analytics, advertising or telemetry backend.
+See the privacy policy for the complete data-handling description.
+
+## Project status
+
+LibreMail is under active development. Bug reports and focused pull requests
+are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing.
+
+## License and attribution
+
+This project is distributed under the MIT License. It is a modified fork of
+**Mail Checker for Proton Mail 1.13.3** by Bjoern Olausson. See [LICENSE](LICENSE)
+and [NOTICE.md](NOTICE.md).
