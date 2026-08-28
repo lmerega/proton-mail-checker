@@ -42,6 +42,17 @@ test('LibreMail shell replaces appearance and account-alignment controls', () =>
   ]) assert.ok(!runtimeText.includes(removedControl), `found removed control: ${removedControl}`);
 });
 
+test('quiet-mail rules are absent from the product', () => {
+  for (const removedSurface of [
+    'id="quiet-rules-section"', 'id="quiet-rules-list"',
+    'id="quiet-rule-add-btn"', 'data-target="quiet-rules-section"',
+  ]) assert.ok(!runtimeText.includes(removedSurface), `found removed surface: ${removedSurface}`);
+  for (const removedRuntime of [
+    'lib/notification-rules.js', 'ProtonNotificationRules', 'QUIET_RULES_TEST',
+    '_applyNotificationRules', 'reapplyQuietRules',
+  ]) assert.ok(!runtimeText.includes(removedRuntime), `found removed runtime: ${removedRuntime}`);
+});
+
 test('popup and preferences scripts reference existing static controls', async () => {
   for (const page of ['popup', 'options']) {
     const html = await readFile(path.join(root, page, `${page}.html`), 'utf8');

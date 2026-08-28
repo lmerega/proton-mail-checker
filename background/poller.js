@@ -93,9 +93,7 @@ const ProtonPoller = (() => {
     return _htmlToText(html, SNIPPET_MAX_CHARS);
   }
 
-  /** Shared HTML → plain text pipeline (see _extractSnippet for the rationale
-   *  behind each step). `maxChars` caps the result: 500 for a notification
-   *  preview, much larger when a quiet-mail rule matches against the body. */
+  /** Shared HTML → plain text pipeline used for notification previews. */
   function _htmlToText(html, maxChars) {
     if (!html) return '';
     let text = html;
@@ -126,160 +124,6 @@ const ProtonPoller = (() => {
     text = text.replace(/[ \t]+/g, ' ');
     text = text.replace(/\n\s*\n/g, '\n');
     return text.trim().substring(0, maxChars || SNIPPET_MAX_CHARS);
-  }
-
-  // --- Quiet-mail rules ---
-  //
-  // Decisions are cached on the message as `_notifRule`: the `_` prefix keeps
-  // it out of the persisted cache (accounts.js strips underscore fields), which
-  // matters more for the body text below: decrypted bodies must never reach
-  // disk, so they live only in this module-scoped map.
-  const _bodyTextCache = new Map();
-  const BODY_CACHE_MAX = 200;
-  /** Most bodies fetched+decrypted in a single rule evaluation. */
-  const BODY_FETCH_MAX = 25;
-  /** Matching messages returned to the options page's rule test. */
-  const TEST_MAX_RESULTS = 8;
-
-  function _cacheBodyText(id, text) {
-    if (_bodyTextCache.size >= BODY_CACHE_MAX) {
-      // Cheapest bounded eviction: drop the oldest insertion.
-      const oldest = _bodyTextCache.keys().next();
-      if (!oldest.done) _bodyTextCache.delete(oldest.value);
-    }
-    _bodyTextCache.set(id, text);
-  }
-
-  /** The fields a rule matches against, from a message-list entry. */
-  function _ruleView(msg) {
-    const recipients = []
-      .concat(msg.ToList || [], msg.CCList || [], msg.BCCList || [])
-      .map(r => (r && r.Address) || '')
-      .filter(Boolean);
-    return {
-      from: (msg.Sender && msg.Sender.Address) || '',
-      // What the message list shows as the sender, matched separately from
-      // the address, which is often unrelated for newsletters.
-      fromName: (msg.Sender && msg.Sender.Name) || '',
-      to: recipients,
-      subject: msg.Subject || '',
-      body: _bodyTextCache.get(msg.ID) || '',
-    };
-  }
-
-  /**
-   * Fetch + decrypt the bodies a body rule needs, into the memory-only cache.
-   * Shared by rule evaluation and the options page's Test button, so both pay
-   * the cost once. Failures cache an empty string rather than retrying forever.
-   */
-  async function _ensureBodies(accountId, messages) {
-    const account = ProtonAccounts.getAccount(accountId);
-    if (!account || !account.keysUnlocked) return;
-    const todo = messages.filter(m => !_bodyTextCache.has(m.ID)).slice(0, BODY_FETCH_MAX);
-    await Promise.all(todo.map(async (msg) => {
-      try {
-        const full = await ProtonAccounts.getMessage(accountId, msg.ID);
-        const decrypted = full && full.Body
-          ? await ProtonAccounts.decryptBody(accountId, full.Body) : '';
-        _cacheBodyText(msg.ID, _htmlToText(decrypted, ProtonNotificationRules.MAX_BODY_CHARS));
-      } catch (e) {
-        debugLog('[ProtonPoller] Rule body fetch failed for', msg.ID, ':', e.message);
-        _cacheBodyText(msg.ID, '');
-      }
-    }));
-  }
-
-  /**
-   * Try one rule (as currently being edited, saved or not) against the messages
-   * already loaded, so the options page can show what a pattern would catch
-   * without waiting for new mail. Read-only: no decisions are cached, nothing
-   * is hidden, the badge is untouched.
-   *
-   * @returns {Promise<{total:number,count:number,matched:Array,error?:string}>}
-   */
-  async function testQuietRule(rule) {
-    const norm = ProtonNotificationRules.normalize(rule);
-    const check = ProtonNotificationRules.validate(norm);
-    if (!check.ok) return { error: 'INVALID', total: 0, count: 0, matched: [] };
-
-    const probe = { ...norm, enabled: true };
-    const needsBody = ProtonNotificationRules.needsBody([probe]);
-    // Per-condition tallies: the fields of a rule are ANDed, so when the rule
-    // as a whole matches nothing the useful answer is WHICH condition is the
-    // blocker. A leftover From is the usual culprit.
-    const conditions = ProtonNotificationRules.CONDITIONS.filter(f => norm[f]);
-    const fields = {};
-    for (const f of conditions) fields[f] = 0;
-
-    let total = 0;
-    let count = 0;
-    const matched = [];
-
-    for (const acc of _effectiveAccountsForPolling()) {
-      const account = ProtonAccounts.getAccount(acc.id);
-      if (!account || !account.messages || account.messages.length === 0) continue;
-      total += account.messages.length;
-      if (needsBody) await _ensureBodies(acc.id, account.messages);
-      for (const msg of account.messages) {
-        const view = _ruleView(msg);
-        if (conditions.length > 1) {
-          for (const f of conditions) {
-            if (ProtonNotificationRules.matches({ enabled: true, [f]: norm[f] }, view)) fields[f]++;
-          }
-        }
-        // enabled:true. Testing a rule you have switched off is still useful.
-        if (!ProtonNotificationRules.matches(probe, view)) continue;
-        count++;
-        if (matched.length < TEST_MAX_RESULTS) {
-          matched.push({
-            subject: msg.Subject || '',
-            from: (msg.Sender && msg.Sender.Address) || '',
-            accountEmail: acc.email,
-            time: msg.Time || 0,
-          });
-        }
-      }
-    }
-    return { total, count, matched, fields: conditions.length > 1 ? fields : null };
-  }
-
-  /**
-   * Evaluate the quiet-mail rules over `messages`, caching each decision on the
-   * message. Bodies are fetched and decrypted ONLY when an enabled rule
-   * actually tests the body: that is the expensive path (one message fetch +
-   * OpenPGP decrypt each), so users without a body rule never pay for it.
-   */
-  async function _applyNotificationRules(accountId, messages) {
-    if (!messages || messages.length === 0) return;
-
-    const s = await getSettings();
-    const rules = ProtonNotificationRules.activeRules(s.notificationRules || []);
-    if (rules.length === 0) {
-      for (const m of messages) delete m._notifRule;
-      return;
-    }
-
-    if (ProtonNotificationRules.needsBody(rules)) await _ensureBodies(accountId, messages);
-
-    for (const msg of messages) {
-      const v = ProtonNotificationRules.evaluate(rules, _ruleView(msg));
-      msg._notifRule = v.matched.length
-        ? {
-          silence: v.silenceNotification, exclude: v.excludeFromCount,
-          mute: v.muteSound, hide: v.hideFromInbox,
-        }
-        : undefined;
-      if (!msg._notifRule) delete msg._notifRule;
-    }
-  }
-
-  /** Unread messages the user asked to keep out of the badge count. Only the
-   *  fetched window (maxEmailsPerAccount) can be inspected, so a matching
-   *  message older than that window still counts (documented in the options UI). */
-  function _suppressedUnread(account) {
-    if (!account || !account.messages) return 0;
-    return account.messages.filter(
-      m => m.Unread === 1 && m._notifRule && m._notifRule.exclude).length;
   }
 
   /** Fetch and cache _snippet for messages that don't have one yet. */
@@ -318,17 +162,9 @@ const ProtonPoller = (() => {
       const full = ProtonAccounts.getAccount(acc.id);
       if (!full) continue;
 
-      // Quiet-mail rules can keep matching mail out of the badge. The server
-      // gives us a total, so the exclusion is a subtraction over the messages
-      // we actually hold (never below zero).
-      totalUnread += Math.max(0, (full.unreadCount || 0) - _suppressedUnread(full));
+      totalUnread += full.unreadCount || 0;
 
-      // A quiet-mail rule can keep matching mail out of the list entirely.
-      // Filtered here rather than in the popup so every consumer of the state
-      // (list, navigation, preview reconcile) agrees on what exists.
-      const msgs = (full.messages || [])
-        .filter(m => !(m._notifRule && m._notifRule.hide))
-        .map(m => ({
+      const msgs = (full.messages || []).map(m => ({
           ...m,
           _accountId: acc.id,
           _accountEmail: acc.email,
@@ -481,7 +317,6 @@ const ProtonPoller = (() => {
 
     if (newMessages.length > 0) {
       await _fetchSnippets(accountId, newMessages);
-      await _applyNotificationRules(accountId, newMessages);
       await ProtonNotifier.notifyNewMessages(newMessages, account.email, accountId);
     }
 
@@ -496,9 +331,6 @@ const ProtonPoller = (() => {
 
     // Fetch snippets for any messages missing them (covers setting just enabled)
     await _fetchSnippets(accountId, account.messages);
-    // Re-evaluate over the whole window so the badge exclusion also covers
-    // messages that arrived before a rule was added.
-    await _applyNotificationRules(accountId, account.messages);
 
     account.lastCheckTime = Date.now();
   }
@@ -519,7 +351,6 @@ const ProtonPoller = (() => {
     if (account.unreadCount >= 0 && unreadCount > account.unreadCount) {
       const newUnread = await ProtonAccounts.getMonitoredMessages(accountId, 5, { unreadOnly: true });
       await _fetchSnippets(accountId, newUnread);
-      await _applyNotificationRules(accountId, newUnread);
       await ProtonNotifier.notifyNewMessages(newUnread, account.email, accountId);
     }
 
@@ -533,7 +364,6 @@ const ProtonPoller = (() => {
 
     // Fetch snippets for any messages missing them (covers setting just enabled)
     await _fetchSnippets(accountId, account.messages);
-    await _applyNotificationRules(accountId, account.messages);
 
     if (!account.lastEventId) {
       try {
@@ -667,10 +497,6 @@ const ProtonPoller = (() => {
         account.messages = await ProtonAccounts.getMonitoredMessages(acc.id, maxEmails, { unreadOnly: true });
         ProtonTombstones.apply(account);
         await _fetchSnippets(acc.id, account.messages);
-        // Without this the badge and list ignore quiet-mail rules until the
-        // first poll after a cold start: hidden mail would reappear and
-        // excluded mail would count again after every browser restart.
-        await _applyNotificationRules(acc.id, account.messages);
         ProtonNotifier.seedNotifiedIds(account.messages);
 
         try {
@@ -705,41 +531,6 @@ const ProtonPoller = (() => {
     browser.alarms.clear(ALARM_NAME);
   }
 
-  /**
-   * Re-evaluate the quiet-mail rules over the messages already loaded, then
-   * refresh the badge and the popup. Called when settings change so editing a
-   * rule takes effect at once instead of at the next scheduled poll (which can
-   * be 15 minutes away). No message-list request is made: only bodies a new
-   * body rule needs, and those are cached after the first time.
-   *
-   * Coalesced: the options page saves on every edit, and overlapping runs
-   * would fetch the same bodies twice. A request arriving mid-run schedules
-   * exactly one more pass, so the last edit always wins.
-   */
-  let _reapplyInFlight = null;
-  let _reapplyAgain = false;
-  function reapplyQuietRules() {
-    if (_reapplyInFlight) { _reapplyAgain = true; return _reapplyInFlight; }
-    _reapplyInFlight = (async () => {
-      do {
-        _reapplyAgain = false;
-        for (const acc of _effectiveAccountsForPolling()) {
-          const account = ProtonAccounts.getAccount(acc.id);
-          if (!account || !account.messages) continue;
-          try {
-            await _applyNotificationRules(acc.id, account.messages);
-          } catch (e) {
-            debugLog('[ProtonPoller] Rule re-apply failed for', acc.email, ':', e.message);
-          }
-        }
-        const state = getState();
-        _updateBadge(state.unreadCount);
-        _broadcastStateUpdate();
-      } while (_reapplyAgain);
-    })().finally(() => { _reapplyInFlight = null; });
-    return _reapplyInFlight;
-  }
-
   async function restart() {
     stop();
     await start();
@@ -753,6 +544,6 @@ const ProtonPoller = (() => {
 
   return {
     poll, pollIfStale, start, stop, restart, initialLoad, handleAlarm, getState,
-    refreshBadgeNow, reapplyQuietRules, testQuietRule,
+    refreshBadgeNow,
   };
 })();

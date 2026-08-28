@@ -2,23 +2,23 @@
 :root,
 body[data-theme="libremail"],
 body[data-color-scheme="light"] {
-  --purple: #0d7069;
-  --bg: #edf5f3;
+  --purple: #315fdb;
+  --bg: #f2f5fa;
   --bg-secondary: #ffffff;
-  --bg-hover: #e3f0ed;
-  --text: #143235;
-  --text-primary: #143235;
-  --text-secondary: #526b6e;
-  --text-muted: #7b9294;
-  --border: #d7e6e3;
-  --header-bg: #123f42;
-  --header-text: #f5fffd;
-  --btn-bg: #0d7069;
+  --bg-hover: #e8eef8;
+  --text: #17233b;
+  --text-primary: #17233b;
+  --text-secondary: #4c5c77;
+  --text-muted: #718099;
+  --border: #d6deea;
+  --header-bg: #ffffff;
+  --header-text: #17233b;
+  --btn-bg: #315fdb;
   --btn-text: #ffffff;
   --error: #c9473f;
   --danger: #c9473f;
-  --accent-coral: #f36c60;
-  --accent-mint: #bdebe1;
+  --accent-coral: #e85d4a;
+  --accent-mint: #dce7ff;
 }
 
 body {
@@ -27,18 +27,19 @@ body {
   overflow: hidden;
   color: var(--text);
   background:
-    radial-gradient(circle at 105% -5%, rgba(243,108,96,.16), transparent 190px),
+    radial-gradient(circle at 105% -5%, rgba(49,95,219,.12), transparent 210px),
     var(--bg);
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 .header {
-  min-height: 70px;
+  min-height: 72px;
   padding: 0 16px;
   border: 0;
-  border-radius: 0 0 22px 22px;
-  background: linear-gradient(125deg, #0d3437, #135b59);
-  box-shadow: 0 10px 30px rgba(13,52,55,.2);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(23,35,59,.07);
 }
 
 .header-left { gap: 10px; }
@@ -47,12 +48,12 @@ body {
   height: 38px;
   padding: 3px;
   border-radius: 12px;
-  background: rgba(255,255,255,.12);
+  background: #edf2ff;
 }
 .header-wordmark { min-width: 0; }
 .header-title {
   margin: 0;
-  color: white;
+  color: #17233b;
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -.025em;
@@ -61,7 +62,7 @@ body {
 .header-subtitle {
   display: block;
   margin-top: 4px;
-  color: rgba(255,255,255,.65);
+  color: #63718a;
   font-size: 9px;
   font-weight: 650;
   letter-spacing: .08em;
@@ -72,24 +73,24 @@ body {
 .header .icon-btn {
   width: 31px;
   height: 31px;
-  border: 1px solid rgba(255,255,255,.11);
+  border: 1px solid #d9e1ee;
   border-radius: 10px;
-  color: rgba(255,255,255,.8);
-  background: rgba(255,255,255,.055);
+  color: #41516d;
+  background: #f6f8fc;
 }
 .header .icon-btn:hover {
-  color: white;
-  background: rgba(255,255,255,.15);
+  color: #234db7;
+  background: #e8efff;
 }
 
 .status-bar {
   min-height: 48px;
   margin: 10px 12px 0;
   padding: 7px 10px;
-  border: 1px solid rgba(13,112,105,.12);
-  border-radius: 15px;
-  background: rgba(255,255,255,.82);
-  box-shadow: 0 6px 18px rgba(21,68,66,.06);
+  border: 1px solid #d6deea;
+  border-radius: 11px;
+  background: #ffffff;
+  box-shadow: 0 5px 14px rgba(23,35,59,.05);
 }
 .account-pills { gap: 6px; }
 .account-pill {
@@ -100,7 +101,7 @@ body {
   background: transparent;
 }
 .account-pill.active {
-  color: #07544e;
+  color: #234db7;
   background: var(--accent-mint);
 }
 .last-checked { font-size: 10px; }
@@ -114,9 +115,9 @@ body {
 .compose-container,
 .reply-container {
   border: 1px solid var(--border);
-  border-radius: 18px;
-  background: rgba(255,255,255,.92);
-  box-shadow: 0 12px 30px rgba(28,76,73,.07);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(23,35,59,.07);
   overflow: hidden;
 }
 
@@ -125,11 +126,11 @@ body {
   min-height: 48px;
   padding: 8px 12px;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--acct-tint, #0d7069) 15%, var(--border));
-  background: color-mix(in srgb, var(--acct-tint, #0d7069) 7%, #fff);
+  border-bottom: 1px solid color-mix(in srgb, var(--acct-tint, #315fdb) 15%, var(--border));
+  background: color-mix(in srgb, var(--acct-tint, #315fdb) 6%, #fff);
 }
 .account-section-header:hover {
-  background: color-mix(in srgb, var(--acct-tint, #0d7069) 12%, #fff);
+  background: color-mix(in srgb, var(--acct-tint, #315fdb) 11%, #fff);
 }
 .account-section-title { font-weight: 750; letter-spacing: -.01em; }
 .account-section-count,
@@ -143,10 +144,10 @@ body {
   border-radius: 13px;
   background: transparent;
 }
-.message-item:hover { background: #eef7f5; }
+.message-item:hover { background: #edf2fb; }
 .message-item.unread {
-  background: #e8f5f2;
-  box-shadow: inset 3px 0 #0d7069;
+  background: #eaf0ff;
+  box-shadow: inset 3px 0 #315fdb;
 }
 .sender-avatar { border-radius: 12px; }
 .message-sender { font-weight: 750; }
@@ -168,26 +169,26 @@ select,
 textarea {
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: #f8fbfa;
+  background: #f7f9fc;
 }
 .login-input:focus,
 .compose-input:focus,
 .reply-input:focus,
-textarea:focus { border-color: #0d7069; box-shadow: 0 0 0 3px rgba(13,112,105,.1); }
+textarea:focus { border-color: #315fdb; box-shadow: 0 0 0 3px rgba(49,95,219,.14); }
 
 .btn-primary {
   border: 0;
   border-radius: 11px;
-  background: #0d7069;
-  box-shadow: 0 7px 18px rgba(13,112,105,.18);
+  background: #315fdb;
+  box-shadow: 0 7px 18px rgba(49,95,219,.2);
 }
-.btn-primary:hover { background: #095d57; }
-.btn-secondary { border-radius: 11px; color: #0d7069; border-color: var(--border); background: white; }
+.btn-primary:hover { background: #244db9; }
+.btn-secondary { border-radius: 11px; color: #315fdb; border-color: var(--border); background: white; }
 .compose-fab,
 #btn-compose {
   border-radius: 14px;
   background: var(--accent-coral);
-  box-shadow: 0 9px 22px rgba(243,108,96,.24);
+  box-shadow: 0 9px 22px rgba(232,93,74,.25);
 }
 
 .preview-header,
@@ -196,12 +197,12 @@ textarea:focus { border-color: #0d7069; box-shadow: 0 0 0 3px rgba(13,112,105,.1
   min-height: 54px;
   padding: 10px 13px;
   border-bottom: 1px solid var(--border);
-  background: #f7fbfa;
+  background: #f6f8fc;
 }
 .preview-body { background: white; }
 .editor-toolbar {
   border-color: var(--border);
-  background: #f4f9f8;
+  background: #f2f5fa;
 }
 .editor-btn { border-radius: 8px; }
 
@@ -209,7 +210,7 @@ textarea:focus { border-color: #0d7069; box-shadow: 0 0 0 3px rgba(13,112,105,.1
 .color-picker-panel {
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(17,58,59,.16);
+  box-shadow: 0 16px 40px rgba(23,35,59,.17);
 }
 
 /* Account identity remains useful; manual account-color customization does not. */

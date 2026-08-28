@@ -740,20 +740,8 @@
           .catch(err => sendResponse({ error: err.message, code: err.code }));
         return true;
 
-      // Options page: try a rule (saved or mid-edit) against the loaded
-      // messages. Read-only: nothing is hidden, counted or notified.
-      case 'QUIET_RULES_TEST':
-        ProtonPoller.testQuietRule(message.rule)
-          .then(sendResponse)
-          .catch(err => sendResponse({ error: 'FAILED', message: err.message }));
-        return true;
-
       case 'SETTINGS_CHANGED':
         ProtonPoller.restart();
-        // Quiet-mail rules must not wait for the next scheduled poll (up to
-        // 15 min): re-evaluate the already-loaded messages now so the badge
-        // and list reflect the rule the user just edited.
-        ProtonPoller.reapplyQuietRules().catch(() => {});
         return false;
 
       case 'CLEAR_MSG_CACHE':

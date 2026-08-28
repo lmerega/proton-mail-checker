@@ -1,5 +1,5 @@
 :root {
-  --purple: #0F766E;
+  --purple: #315FDB;
   --bg: #FFFFFF;
   --bg-secondary: #F5F5F5;
   --bg-hover: #EEEEEE;
@@ -395,10 +395,10 @@ input[type="color"] {
 body {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 8% 0, rgba(21,184,166,.12), transparent 360px),
-    radial-gradient(circle at 96% 4%, rgba(243,108,96,.1), transparent 300px),
-    #edf5f3;
-  color: #143235;
+    radial-gradient(circle at 8% 0, rgba(49,95,219,.12), transparent 360px),
+    radial-gradient(circle at 96% 4%, rgba(232,93,74,.08), transparent 300px),
+    #f2f5fa;
+  color: #17233b;
 }
 
 .options-container {
@@ -416,8 +416,8 @@ body {
   padding: 26px 30px;
   border-radius: 24px;
   color: white;
-  background: linear-gradient(125deg, #0d3437, #116a64);
-  box-shadow: 0 18px 48px rgba(19,69,67,.19);
+  background: linear-gradient(125deg, #182641, #315fdb);
+  box-shadow: 0 18px 48px rgba(24,38,65,.2);
 }
 .settings-hero img {
   width: 68px;
@@ -431,43 +431,84 @@ body {
 .settings-kicker { font-size: 10px; font-weight: 800; letter-spacing: .16em; }
 
 .settings-section {
+  display: none;
   margin: 12px 0;
   padding: 0 22px;
-  border: 1px solid #d3e4e1;
+  border: 1px solid #d6deea;
   border-radius: 17px;
   background: rgba(255,255,255,.9);
-  box-shadow: 0 8px 24px rgba(24,75,72,.055);
+  box-shadow: 0 8px 24px rgba(23,35,59,.06);
 }
+.settings-section.is-active { display: block; }
 .settings-section > summary {
-  min-height: 57px;
+  display: none;
   padding: 0;
   border: 0;
-  color: #0d7069;
+  color: #315fdb;
   font-size: 12px;
   letter-spacing: .09em;
 }
-.settings-section[open] > summary { border-bottom: 1px solid #e3eeec; }
+.settings-section[open] > summary { border-bottom: 1px solid #e2e7f0; }
 .settings-section > .option-group:first-of-type { margin-top: 18px; }
 .option-group { margin-bottom: 18px; }
-.option-group > label:not(.checkbox-label) { color: #36575a; font-weight: 650; }
+.option-group > label:not(.checkbox-label) { color: #34435e; font-weight: 650; }
 .option-row { gap: 11px; }
 select,
 input[type="text"],
 input[type="number"],
 textarea {
   min-height: 38px;
-  border-color: #ccdfdc;
+  border-color: #cfd8e6;
   border-radius: 10px;
-  background: #f7fbfa;
+  background: #f7f9fc;
 }
 .checkbox-label { gap: 11px; font-weight: 600; }
-.checkbox-label input[type="checkbox"] { accent-color: #0d7069; }
-.option-hint { max-width: 760px; color: #6d8587; line-height: 1.5; }
+.checkbox-label input[type="checkbox"] { accent-color: #315fdb; }
+.option-hint { max-width: 760px; color: #627089; line-height: 1.5; }
 .btn-action,
 .btn-test,
 .btn-primary,
 .btn-danger { border-radius: 10px; }
-.status { color: #0d7069; }
+.status { color: #315fdb; }
+
+.settings-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 18px;
+  padding: 8px;
+  overflow-x: auto;
+  border: 1px solid #d5dfeb;
+  border-radius: 15px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 8px 22px rgba(26,39,67,.08);
+  scrollbar-width: none;
+}
+.settings-tabs::-webkit-scrollbar { display: none; }
+.settings-tab {
+  flex: 1 0 auto;
+  min-height: 40px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 10px;
+  color: #506079;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color .15s, background .15s, box-shadow .15s;
+}
+.settings-tab:hover { color: #17243e; background: #edf2fb; }
+.settings-tab.is-active {
+  color: white;
+  background: #315fdb;
+  box-shadow: 0 7px 16px rgba(49,95,219,.23);
+}
+.settings-tab:focus-visible { outline: 3px solid rgba(49,95,219,.25); outline-offset: 2px; }
 
 /* Removed from the product surface: visual themes, dimensions and color tools. */
 #general-section .option-group:has(#popup-width),
@@ -604,168 +645,6 @@ body .btn-primary:hover {
   color: var(--text-muted);
   font-size: 12px;
   text-align: center;
-}
-
-/* --- Quiet mail rules ---------------------------------------------------- */
-
-.quiet-rules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* Each rule is a <details>: collapsed it is a single line showing its name,
-   so a long list stays scannable. */
-.quiet-rule {
-  padding: 8px 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.quiet-rule[open] {
-  padding-bottom: 12px;
-}
-
-.quiet-rule.is-disabled {
-  opacity: 0.55;
-}
-
-.quiet-rule-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.quiet-rule-head::-webkit-details-marker { display: none; }
-
-/* Own disclosure triangle, so it sits before the enable checkbox. */
-.quiet-rule-head::before {
-  content: '▸';
-  color: var(--text-muted);
-  font-size: 10px;
-  transition: transform 0.15s ease;
-}
-
-.quiet-rule[open] > .quiet-rule-head::before {
-  transform: rotate(90deg);
-}
-
-.quiet-rule-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Broken or inert rules are flagged on the collapsed line too. */
-.quiet-rule-flag {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--btn-text, #fff);
-  background: var(--error, #d9534f);
-}
-
-.quiet-rule-name-field {
-  margin-top: 10px;
-}
-
-.quiet-rule-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-/* Two columns on a roomy options page, one on a narrow one. */
-.quiet-rule-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-}
-
-.quiet-rule-field {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.quiet-rule-field input.is-invalid {
-  border-color: var(--error, #d9534f);
-}
-
-.quiet-rule-error {
-  font-size: 11px;
-  color: var(--error, #d9534f);
-}
-
-.quiet-rule-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-}
-
-.quiet-rule-warning {
-  margin: 0;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-/* Test-this-rule row */
-.quiet-rule-test {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.quiet-rule-test-result {
-  flex: 1;
-  min-width: 0;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.quiet-rule-test-result.is-match { color: var(--text); }
-.quiet-rule-test-result.is-warning { color: var(--error, #d9534f); }
-
-.quiet-rule-test-matches {
-  margin: 4px 0 0;
-  padding-left: 16px;
-  color: var(--text-muted);
-}
-
-/* Per-condition tallies shown when the rule as a whole matched nothing. */
-.quiet-rule-test-breakdown {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.quiet-rule-test-matches li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quiet-rules-warning {
-  border-left: 3px solid var(--purple, #0F766E);
-  padding-left: 8px;
 }
 
 .pattern-row {

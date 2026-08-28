@@ -10,7 +10,6 @@
   <script src="../lib/dialog.js" defer></script>
   <script src="../lib/code-patterns.js" defer></script>
   <script src="../lib/browser-info.js" defer></script>
-  <script src="../lib/notification-rules.js" defer></script>
   <script src="options.js" defer></script>
 </head>
 <body>
@@ -18,17 +17,24 @@
     <header class="settings-hero">
       <img src="../icons/icon-64.png" alt="">
       <div>
-        <p class="settings-kicker">LIBREMAIL CONTROL ROOM</p>
-        <h1 data-i18n="settingsEssentialTitle">Essential preferences</h1>
-        <p data-i18n="settingsEssentialDesc">Only the controls that meaningfully change your mail workflow.</p>
+        <p class="settings-kicker">LIBREMAIL WORKSPACE</p>
+        <h1 data-i18n="settingsEssentialTitle">Mail workspace</h1>
+        <p data-i18n="settingsEssentialDesc">Choose how LibreMail checks, presents and handles your inbox.</p>
       </div>
     </header>
 
-    <details class="settings-section" id="general-section" open>
+    <nav class="settings-tabs" role="tablist" aria-label="Preference categories">
+      <button type="button" class="settings-tab is-active" role="tab" aria-selected="true" data-target="general-section" data-i18n="general">Inbox</button>
+      <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="notifications-section" data-i18n="notifications">Alerts</button>
+      <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="behavior-section" data-i18n="behavior">Automation</button>
+      <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="data-section" data-i18n="data">Maintenance</button>
+    </nav>
+
+    <details class="settings-section is-active" id="general-section" open>
       <summary data-i18n="general">General</summary>
 
       <div class="option-group">
-        <label for="poll-interval" data-i18n="checkInterval">Check interval</label>
+        <label for="poll-interval" data-i18n="checkInterval">Mailbox check rhythm</label>
         <div class="option-row">
           <select id="poll-interval">
             <option value="0.5" data-i18n="every30Seconds">Every 30 seconds</option>
@@ -366,28 +372,6 @@
         </label>
       </div>
 
-    </details>
-
-    <details class="settings-section" id="quiet-rules-section">
-      <summary>
-        <span data-i18n="quietRules">Quiet mail rules</span>
-        <span class="section-count" id="quiet-rule-count"></span>
-      </summary>
-
-      <p class="option-hint" data-i18n="quietRulesDesc">Mute mail you don't want to be interrupted by. Each rule matches incoming messages; for the mail it matches you can hide it from the message list, switch off the desktop notification, leave it out of the unread count, silence the sound, or any combination.</p>
-      <p class="option-hint" data-i18n="quietRulesMatchHint">From and To match anywhere in the address, ignoring case: a whole address, a domain (@shop.com) or a fragment (noreply). Subject and Body are regular expressions, also ignoring case. The fields you fill in must all match; empty fields are ignored. Every rule that matches applies its ticks.</p>
-      <p class="option-hint" data-i18n="quietRulesRegexFlavour">Subject and Body take JavaScript (ECMAScript) regular expressions, the same syntax a browser console uses. Enter the pattern only, without surrounding slashes or flags; matching is always case-insensitive, so TEST and test behave identically.</p>
-      <p class="option-hint" data-i18n="quietRulesExamples">Examples: From "@newsletter.shop.com" with "No desktop notification" silences that whole sender domain. Subject "^\[Jira\]" with "Exclude from unread count" keeps ticket mail out of the badge. To "alias+shop@" with "No notification sound" mutes only mail sent to that alias. Body "unsubscribe" catches bulk mail whatever the sender.</p>
-      <p class="option-hint quiet-rules-warning" data-i18n="quietRulesBodyCost">Note on Body: sender, recipient and subject arrive with the message list, but the body does not, so as soon as one enabled rule has a Body pattern, every new message is downloaded and decrypted locally to test it. That costs one request and some processing per message. Leave Body empty unless you need it.</p>
-      <p class="option-hint" data-i18n="quietRulesCountHint">"Exclude from unread count" applies to the messages the extension has loaded (see "Max emails per account" under General). A matching message older than that window still counts towards the badge.</p>
-
-      <div class="option-group">
-        <div class="quiet-rules-list" id="quiet-rules-list" role="list"></div>
-      </div>
-
-      <div class="option-group">
-        <button type="button" class="btn-primary" id="quiet-rule-add-btn" data-i18n="quietRuleAdd">+ Add rule</button>
-      </div>
     </details>
 
     <details class="settings-section" id="behavior-section" open>

@@ -11,7 +11,6 @@ importScripts(
   "background/diag.js",
   "lib/binary-utils.js",
   "lib/pqc-detect.js",
-  "lib/notification-rules.js",
   "lib/openpgp.min.js",
   "lib/bcrypt.min.js",
   "lib/i18n.js",

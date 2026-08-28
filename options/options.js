@@ -47,7 +47,6 @@
     codeDetectionEnabled: true,
     aiAssistantEnabled: true,
     codePatterns: [],
-    notificationRules: [],
     composeMode: 'webui',
     composeFormat: 'html',
     replyFormat: 'plaintext',
@@ -112,9 +111,6 @@
   const emailCanvasHeuristicInput = document.getElementById('email-canvas-heuristic');
   const codeDetectionEnabledInput = document.getElementById('code-detection-enabled');
   const aiAssistantEnabledInput = document.getElementById('ai-assistant-enabled');
-  const quietRulesList = document.getElementById('quiet-rules-list');
-  const quietRuleCount = document.getElementById('quiet-rule-count');
-  const quietRuleAddBtn = document.getElementById('quiet-rule-add-btn');
   const driveDefaultFolderInput = document.getElementById('drive-default-folder');
   const driveDefaultExpiration = document.getElementById('drive-default-expiration');
   const driveDefaultPermission = document.getElementById('drive-default-permission');
@@ -131,6 +127,35 @@
   const spellcheckLanguage = document.getElementById('spellcheck-language');
   const languageSelect = document.getElementById('language');
   const statusEl = document.getElementById('status');
+
+  // Horizontal preference navigation. Sections remain native <details> for
+  // accessibility, but the tab bar provides the primary page-level navigation.
+  const settingsTabs = Array.from(document.querySelectorAll('.settings-tab'));
+  const settingsSections = Array.from(document.querySelectorAll('.settings-section'));
+  function activateSettingsSection(targetId) {
+    settingsTabs.forEach((tab) => {
+      const active = tab.dataset.target === targetId;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    settingsSections.forEach((section) => {
+      const active = section.id === targetId;
+      section.classList.toggle('is-active', active);
+      if (active) section.open = true;
+    });
+  }
+  settingsTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateSettingsSection(tab.dataset.target));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      const next = settingsTabs[(index + delta + settingsTabs.length) % settingsTabs.length];
+      activateSettingsSection(next.dataset.target);
+      next.focus();
+    });
+  });
 
   // --- Sortable actions list ---
   const ALL_ACTION_DEFS = [
@@ -366,9 +391,6 @@
     aiAssistantEnabledInput.checked = s.aiAssistantEnabled !== false;
     _codePatternsState = Array.isArray(s.codePatterns) ? s.codePatterns.map((p) => ({ ...p })) : [];
     _renderCodePatterns();
-    _quietRulesState = Array.isArray(s.notificationRules)
-      ? s.notificationRules.map((r) => ProtonNotificationRules.normalize(r)) : [];
-    _renderQuietRules();
     composeMode.value = s.composeMode || 'webui';
     composeFormat.value = s.composeFormat || 'html';
     replyFormat.value = s.replyFormat || 'html';
@@ -428,7 +450,6 @@
       codeDetectionEnabled: codeDetectionEnabledInput.checked,
       aiAssistantEnabled: aiAssistantEnabledInput.checked,
       codePatterns: _codePatternsState,
-      notificationRules: _quietRulesState.map((r) => ProtonNotificationRules.normalize(r)),
       composeMode: composeMode.value,
       composeFormat: composeFormat.value,
       replyFormat: replyFormat.value,
@@ -838,213 +859,6 @@
 
   // --- Verification code pattern manager ---
 
-  // --- Quiet mail rules ---------------------------------------------------
-  //
-  // Rule objects live in settings.notificationRules; the matching semantics
-  // (and validation) come from lib/notification-rules.js so the options page
-  // and the poller can never disagree about what a rule means.
-  let _quietRulesState = [];
-
-  const QUIET_FIELDS = [
-    { key: 'from', label: 'quietRuleFrom', placeholder: '@newsletter.shop.com' },
-    { key: 'fromName', label: 'quietRuleFromName', placeholder: 'Shop News' },
-    { key: 'to', label: 'quietRuleTo', placeholder: 'alias+shop@proton.me' },
-    { key: 'subject', label: 'quietRuleSubject', placeholder: '^\\[Jira\\]', mono: true },
-    { key: 'body', label: 'quietRuleBody', placeholder: 'unsubscribe', mono: true },
-  ];
-  const QUIET_ACTIONS = [
-    { key: 'silenceNotification', label: 'quietRuleSilence' },
-    { key: 'excludeFromCount', label: 'quietRuleExclude' },
-    { key: 'muteSound', label: 'quietRuleMute' },
-    { key: 'hideFromInbox', label: 'quietRuleHide' },
-  ];
-
-  function _quietRuleById(id) {
-    return _quietRulesState.find((r) => r && r.id === id) || null;
-  }
-
-  /** Rule ids the user has expanded. Kept in memory (not in settings) so the
-   *  list re-renders without collapsing what you're editing, while a fresh
-   *  options page always opens tidy. */
-  const _quietExpanded = new Set();
-
-  /** The collapsed line's title: the user's name, else a description built
-   *  from the first condition, so an unnamed rule is still identifiable. */
-  function _quietRuleTitle(rule) {
-    if (rule.name) return rule.name;
-    for (const f of QUIET_FIELDS) {
-      if (rule[f.key]) return ProtonI18n.t(f.label) + ' ' + rule[f.key];
-    }
-    return ProtonI18n.t('quietRuleUntitled');
-  }
-
-  function _renderQuietRules() {
-    if (!quietRulesList || typeof ProtonNotificationRules === 'undefined') return;
-    quietRulesList.replaceChildren();
-
-    if (quietRuleCount) {
-      const active = ProtonNotificationRules.activeRules(_quietRulesState).length;
-      quietRuleCount.textContent = active ? String(active) : '';
-    }
-
-    if (_quietRulesState.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'option-hint';
-      empty.textContent = ProtonI18n.t('quietRulesEmpty');
-      quietRulesList.appendChild(empty);
-      return;
-    }
-
-    for (const raw of _quietRulesState) {
-      const rule = ProtonNotificationRules.normalize(raw);
-      const check = ProtonNotificationRules.validate(rule);
-
-      // One collapsed line per rule: <details> keeps the disclosure behaviour
-      // (and keyboard support) native.
-      const row = document.createElement('details');
-      row.className = 'quiet-rule';
-      if (!rule.enabled) row.classList.add('is-disabled');
-      row.dataset.ruleId = rule.id;
-      row.setAttribute('role', 'listitem');
-      row.open = _quietExpanded.has(rule.id);
-      row.addEventListener('toggle', () => {
-        if (row.open) _quietExpanded.add(rule.id);
-        else _quietExpanded.delete(rule.id);
-      });
-
-      // Summary line: enable toggle + title + delete
-      const head = document.createElement('summary');
-      head.className = 'quiet-rule-head';
-
-      const toggle = document.createElement('label');
-      toggle.className = 'quiet-rule-toggle';
-      toggle.title = ProtonI18n.t('quietRuleEnabled');
-      const enabled = document.createElement('input');
-      enabled.type = 'checkbox';
-      enabled.checked = rule.enabled;
-      enabled.dataset.field = 'enabled';
-      // Inside a <summary>, a click would also open/close the rule.
-      enabled.addEventListener('click', (e) => e.stopPropagation());
-      toggle.addEventListener('click', (e) => e.stopPropagation());
-      toggle.appendChild(enabled);
-      head.appendChild(toggle);
-
-      const title = document.createElement('span');
-      title.className = 'quiet-rule-title';
-      title.textContent = _quietRuleTitle(rule);
-      head.appendChild(title);
-
-      // Flag a broken or inert rule on the collapsed line too. Otherwise the
-      // only hint would be hidden inside a rule the user never opens.
-      if (!check.ok) {
-        const flag = document.createElement('span');
-        flag.className = 'quiet-rule-flag';
-        flag.textContent = '!';
-        flag.title = ProtonI18n.t(check.noConditions
-          ? 'quietRuleNoConditions' : 'quietRuleInvalidRegex');
-        head.appendChild(flag);
-      }
-
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'pattern-icon-btn';
-      del.dataset.action = 'delete';
-      del.title = ProtonI18n.t('quietRuleDelete');
-      del.setAttribute('aria-label', ProtonI18n.t('quietRuleDelete'));
-      del.textContent = '×';
-      // preventDefault cancels the <summary>'s toggle; stopPropagation must
-      // NOT be used here: the delete handler is delegated on the list, so
-      // stopping the click would silently disable deleting.
-      del.addEventListener('click', (e) => e.preventDefault());
-      head.appendChild(del);
-      row.appendChild(head);
-
-      // Name: first field inside the rule, since it labels the whole thing.
-      const nameWrap = document.createElement('label');
-      nameWrap.className = 'quiet-rule-field quiet-rule-name-field';
-      const nameLabel = document.createElement('span');
-      nameLabel.textContent = ProtonI18n.t('quietRuleName');
-      const nameInput = document.createElement('input');
-      nameInput.type = 'text';
-      nameInput.value = rule.name || '';
-      nameInput.placeholder = ProtonI18n.t('quietRuleNamePlaceholder');
-      nameInput.dataset.field = 'name';
-      nameInput.maxLength = ProtonNotificationRules.MAX_NAME_LENGTH;
-      nameWrap.append(nameLabel, nameInput);
-      row.appendChild(nameWrap);
-
-      // Conditions
-      const fields = document.createElement('div');
-      fields.className = 'quiet-rule-fields';
-      for (const f of QUIET_FIELDS) {
-        const wrap = document.createElement('label');
-        wrap.className = 'quiet-rule-field';
-        const label = document.createElement('span');
-        label.textContent = ProtonI18n.t(f.label);
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = rule[f.key] || '';
-        input.placeholder = f.placeholder;
-        input.dataset.field = f.key;
-        input.maxLength = ProtonNotificationRules.MAX_PATTERN_LENGTH;
-        if (f.mono) input.className = 'mono';
-        wrap.append(label, input);
-        if (check.errors[f.key]) {
-          input.classList.add('is-invalid');
-          const err = document.createElement('span');
-          err.className = 'quiet-rule-error';
-          err.textContent = ProtonI18n.t('quietRuleInvalidRegex');
-          wrap.appendChild(err);
-        }
-        fields.appendChild(wrap);
-      }
-      row.appendChild(fields);
-
-      // Actions
-      const actions = document.createElement('div');
-      actions.className = 'quiet-rule-actions';
-      for (const a of QUIET_ACTIONS) {
-        const label = document.createElement('label');
-        label.className = 'checkbox-label';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = !!rule[a.key];
-        box.dataset.field = a.key;
-        const text = document.createElement('span');
-        text.textContent = ProtonI18n.t(a.label);
-        label.append(box, text);
-        actions.appendChild(label);
-      }
-      row.appendChild(actions);
-
-      // Try the rule against the mail already loaded, so a regex can be
-      // checked without waiting for a matching message to arrive.
-      const testRow = document.createElement('div');
-      testRow.className = 'quiet-rule-test';
-      const testBtn = document.createElement('button');
-      testBtn.type = 'button';
-      testBtn.className = 'btn-test';
-      testBtn.dataset.action = 'test';
-      testBtn.textContent = ProtonI18n.t('quietRuleTest');
-      const testOut = document.createElement('div');
-      testOut.className = 'quiet-rule-test-result';
-      testRow.append(testBtn, testOut);
-      row.appendChild(testRow);
-
-      // A rule that tests nothing, or does nothing, is inert. Say so rather
-      // than letting the user believe mail is being muted.
-      if (check.noConditions || check.noActions) {
-        const warn = document.createElement('p');
-        warn.className = 'quiet-rule-warning';
-        warn.textContent = ProtonI18n.t(
-          check.noConditions ? 'quietRuleNoConditions' : 'quietRuleNoActions');
-        row.appendChild(warn);
-      }
-
-      quietRulesList.appendChild(row);
-    }
-  }
-
   let _codePatternsState = []; // raw stored array (overrides + custom)
 
   /** Build an edit-icon SVG element (14px, currentColor). Uses
@@ -1220,204 +1034,6 @@
   }
 
   if (codePatternsList) {
-  // --- Quiet rules: add / edit / delete ---
-  if (quietRuleAddBtn) {
-    quietRuleAddBtn.addEventListener('click', () => {
-      const rule = ProtonNotificationRules.normalize({ silenceNotification: true });
-      _quietRulesState.push(rule);
-      // A rule you just added is the one you want open.
-      _quietExpanded.add(rule.id);
-      _renderQuietRules();
-      saveSettings();
-      const row = quietRulesList.querySelector(`.quiet-rule[data-rule-id="${rule.id}"]`);
-      const nameInput = row && row.querySelector('input[data-field="name"]');
-      if (nameInput) nameInput.focus();
-    });
-  }
-
-  /** The rule as currently shown in a row: live input values on top of the
-   *  stored rule, so an unsaved edit is what gets tested. */
-  function _quietRuleFromRow(row) {
-    const stored = _quietRuleById(row.dataset.ruleId);
-    if (!stored) return null;
-    const live = { ...stored };
-    row.querySelectorAll('input[data-field]').forEach((input) => {
-      live[input.dataset.field] = input.type === 'checkbox' ? input.checked : input.value;
-    });
-    return ProtonNotificationRules.normalize(live);
-  }
-
-  /** Debounce handle for text-field saves; the Test button flushes it. */
-  let _quietDebounce = null;
-
-  /** Run one rule against the loaded mail and render the outcome. */
-  async function _runQuietRuleTest(row, rule) {
-    const btn = row.querySelector('button[data-action="test"]');
-    const out = row.querySelector('.quiet-rule-test-result');
-    if (!btn || !out) return;
-
-    const check = ProtonNotificationRules.validate(rule);
-    if (!check.ok) {
-      out.textContent = ProtonI18n.t('quietRuleTestInvalid');
-      out.className = 'quiet-rule-test-result is-warning';
-      return;
-    }
-
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = ProtonI18n.t('quietRuleTesting');
-    out.textContent = '';
-    out.className = 'quiet-rule-test-result';
-    try {
-      const res = await browser.runtime.sendMessage({ type: 'QUIET_RULES_TEST', rule });
-      if (!res || res.error) {
-        out.textContent = ProtonI18n.t(
-          res && res.error === 'INVALID' ? 'quietRuleTestInvalid' : 'quietRuleTestFailed');
-        out.className = 'quiet-rule-test-result is-warning';
-        return;
-      }
-      out.replaceChildren();
-      const summary = document.createElement('div');
-      // No match is not an error: only loaded mail can be tested.
-      summary.textContent = res.count
-        ? ProtonI18n.t('quietRuleTestResult', String(res.count), String(res.total))
-        : ProtonI18n.t('quietRuleTestNone', String(res.total));
-      out.appendChild(summary);
-      if (res.matched && res.matched.length) {
-        const list = document.createElement('ul');
-        list.className = 'quiet-rule-test-matches';
-        for (const m of res.matched) {
-          const li = document.createElement('li');
-          li.textContent = (m.from || '?') + ': ' + (m.subject || ProtonI18n.t('noSubject'));
-          list.appendChild(li);
-        }
-        out.appendChild(list);
-      }
-
-      // Nothing matched but several conditions are set: the fields are ANDed,
-      // so show each one's own tally: the condition sitting at 0 is why.
-      if (!res.count && res.fields) {
-        const parts = QUIET_FIELDS
-          .filter((f) => f.key in res.fields)
-          .map((f) => ProtonI18n.t(f.label) + ': ' + res.fields[f.key]);
-        if (parts.length > 1) {
-          const breakdown = document.createElement('div');
-          breakdown.className = 'quiet-rule-test-breakdown';
-          breakdown.textContent = parts.join(' · ');
-          out.appendChild(breakdown);
-        }
-      }
-      out.className = 'quiet-rule-test-result' + (res.count ? ' is-match' : '');
-    } catch (err) {
-      out.textContent = ProtonI18n.t('quietRuleTestFailed');
-      out.className = 'quiet-rule-test-result is-warning';
-    } finally {
-      btn.disabled = false;
-      btn.textContent = label;
-    }
-  }
-
-  if (quietRulesList) {
-    quietRulesList.addEventListener('click', (e) => {
-      const row = e.target.closest('.quiet-rule');
-      if (!row) return;
-
-      if (e.target.closest('button[data-action="test"]')) {
-        // Test what is on screen, not what was last saved: text fields are
-        // persisted on a debounce, so a rule tested straight after typing
-        // would otherwise be the PREVIOUS one. Flush the pending save too, so
-        // stored state and tested state can't diverge.
-        const rule = _quietRuleFromRow(row);
-        if (rule) {
-          clearTimeout(_quietDebounce);
-          const stored = _quietRuleById(row.dataset.ruleId);
-          if (stored) { Object.assign(stored, rule); saveSettings(); }
-          _runQuietRuleTest(row, rule);
-        }
-        return;
-      }
-
-      if (!e.target.closest('button[data-action="delete"]')) return;
-      _quietRulesState = _quietRulesState.filter((r) => r.id !== row.dataset.ruleId);
-      _renderQuietRules();
-      saveSettings();
-    });
-
-    /** Update one row's error/warning state without rebuilding it. A full
-     *  re-render while typing would steal focus and the caret. */
-    const _refreshRowValidity = (row, rule) => {
-      const check = ProtonNotificationRules.validate(rule);
-      row.querySelectorAll('.quiet-rule-field').forEach((wrap) => {
-        const input = wrap.querySelector('input[data-field]');
-        const old = wrap.querySelector('.quiet-rule-error');
-        if (old) old.remove();
-        if (!input) return;
-        const bad = check.errors[input.dataset.field];
-        input.classList.toggle('is-invalid', !!bad);
-        if (bad) {
-          const err = document.createElement('span');
-          err.className = 'quiet-rule-error';
-          err.textContent = ProtonI18n.t('quietRuleInvalidRegex');
-          wrap.appendChild(err);
-        }
-      });
-      const oldWarn = row.querySelector('.quiet-rule-warning');
-      if (oldWarn) oldWarn.remove();
-      if (check.noConditions || check.noActions) {
-        const warn = document.createElement('p');
-        warn.className = 'quiet-rule-warning';
-        warn.textContent = ProtonI18n.t(
-          check.noConditions ? 'quietRuleNoConditions' : 'quietRuleNoActions');
-        row.appendChild(warn);
-      }
-      row.classList.toggle('is-disabled', !rule.enabled);
-
-      // Keep the collapsed line in sync: its title follows the name (or the
-      // first condition) as it's typed, and the flag follows validity.
-      const titleEl = row.querySelector('.quiet-rule-title');
-      if (titleEl) titleEl.textContent = _quietRuleTitle(rule);
-      const head = row.querySelector('.quiet-rule-head');
-      const oldFlag = head && head.querySelector('.quiet-rule-flag');
-      if (oldFlag) oldFlag.remove();
-      if (head && !check.ok) {
-        const flag = document.createElement('span');
-        flag.className = 'quiet-rule-flag';
-        flag.textContent = '!';
-        flag.title = ProtonI18n.t(check.noConditions
-          ? 'quietRuleNoConditions' : 'quietRuleInvalidRegex');
-        head.insertBefore(flag, head.querySelector('button[data-action="delete"]'));
-      }
-
-      if (quietRuleCount) {
-        const active = ProtonNotificationRules.activeRules(_quietRulesState).length;
-        quietRuleCount.textContent = active ? String(active) : '';
-      }
-    };
-
-    const _applyField = (input) => {
-      const row = input.closest('.quiet-rule');
-      const rule = row && _quietRuleById(row.dataset.ruleId);
-      if (!rule) return;
-      rule[input.dataset.field] = input.type === 'checkbox' ? input.checked : input.value;
-      _refreshRowValidity(row, rule);
-      saveSettings();
-    };
-
-    quietRulesList.addEventListener('change', (e) => {
-      const input = e.target.closest('input[type="checkbox"][data-field]');
-      if (input) _applyField(input);
-    });
-
-    // Persist as the user types (debounced): a half-written regex must survive
-    // closing the options page, and there is no explicit Save button here.
-    quietRulesList.addEventListener('input', (e) => {
-      const input = e.target.closest('input[type="text"][data-field]');
-      if (!input) return;
-      clearTimeout(_quietDebounce);
-      _quietDebounce = setTimeout(() => _applyField(input), 500);
-    });
-  }
-
     codePatternsList.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;

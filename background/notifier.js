@@ -53,21 +53,13 @@ const ProtonNotifier = (() => {
     const arrived = messages.filter(m => !_notifiedIds.has(m.ID));
     if (arrived.length === 0) return;
 
-    // Mark everything that arrived as seen, including mail a quiet-mail rule
-    // silences, so it can't resurface as "new" on a later poll.
     for (const m of arrived) {
       _notifiedIds.add(m.ID);
     }
     _trimTrackedIds();
 
-    // Quiet-mail rules (poller._applyNotificationRules) decided per message.
-    const newMessages = arrived.filter(m => !(m._notifRule && m._notifRule.silence));
-    const soundAllowed = arrived.some(m => !(m._notifRule && m._notifRule.mute));
-
-    // A rule can mute sound
-    // it independently of the popup notification, so this is deliberately
-    // keyed off everything that arrived, not just what we display.
-    if (s.notificationSoundEnabled && soundAllowed) {
+    const newMessages = arrived;
+    if (s.notificationSoundEnabled) {
       playSound(s.notificationSound || 'chime', s.notificationVolume || 50);
     }
 
