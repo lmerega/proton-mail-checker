@@ -34,6 +34,25 @@ test('all extension features are enabled without entitlement state', () => {
   assert.ok(!runtimeText.includes('lib/account-limit.js'));
 });
 
+test('LibreMail shell replaces appearance and account-alignment controls', () => {
+  assert.match(runtimeText, /libremail-shell\.css/);
+  for (const removedControl of [
+    'id="theme-select"', 'id="color-scheme"', 'id="custom-css"',
+    'id="badge-color"', 'id="account-alignment-list"',
+  ]) assert.ok(!runtimeText.includes(removedControl), `found removed control: ${removedControl}`);
+});
+
+test('popup and preferences scripts reference existing static controls', async () => {
+  for (const page of ['popup', 'options']) {
+    const html = await readFile(path.join(root, page, `${page}.html`), 'utf8');
+    const script = await readFile(path.join(root, page, `${page}.js`), 'utf8');
+    const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+    const referenced = [...script.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)]
+      .map((match) => match[1]);
+    for (const id of referenced) assert.ok(ids.has(id), `${page}.js references missing #${id}`);
+  }
+});
+
 test('service worker imports only existing scripts', async () => {
   const source = await readFile(path.join(root, 'service_worker.js'), 'utf8');
   const imports = [...source.matchAll(/"([^"]+\.js)"/g)].map((match) => match[1]);
@@ -45,4 +64,3 @@ async function accessFile(file) {
   const content = await readFile(file);
   assert.ok(content.length > 0, `empty imported file: ${file}`);
 }
-

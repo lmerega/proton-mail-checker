@@ -181,70 +181,15 @@
   // windows fill/track the OS window rather than the fixed popup dimensions.
   const IS_STANDALONE = new URLSearchParams(location.search).get('standalone') === '1';
 
-  /**
-   * Mirror the *effective* theme / colour-scheme / density to localStorage so
-   * theme-boot.js can replay it synchronously on the next open and avoid a
-   * flash of the default light palette. Reads the values actually applied to
-   * <body> (post advanced-gating), so it stays correct for free + advanced.
-   */
-  function _persistThemeBoot() {
-    try {
-      let density = 'comfortable';
-      if (document.body.classList.contains('density-cozy')) density = 'cozy';
-      else if (document.body.classList.contains('density-compact')) density = 'compact';
-      localStorage.setItem('mcpm-theme-boot', JSON.stringify({
-        theme: document.body.getAttribute('data-theme') || 'modern',
-        colorScheme: document.body.getAttribute('data-color-scheme') || 'light',
-        density,
-        // Mirror the applied popup size so theme-boot.js can set it SYNCHRONOUSLY
-        // before first paint. Otherwise the popup opens at the CSS default size
-        // until applyDensity() runs, which on a cold start is gated behind the
-        // background's first poll. Reads the applied
-        // post-standalone values off body.style (applyDensity already set them;
-        // they are '' in standalone mode), so no gating logic is duplicated.
-        width: document.body.style.width || '',
-        height: document.body.style.height || '',
-      }));
-    } catch (e) { /* localStorage may be unavailable; non-fatal */ }
+  /** LibreMail uses one deliberate visual system instead of user themes. */
+  function _applyColorScheme() {
+    document.body.setAttribute('data-color-scheme', 'light');
   }
 
-  /** Resolve and apply the color scheme (light/dark/auto) to the body. */
-  function _applyColorScheme(scheme) {
-    // Single tier: always "auto" (follow OS). Advanced: honor user's choice.
-    let resolved = allFeaturesEnabled() ? (scheme || 'auto') : 'auto';
-    if (resolved === 'auto') {
-      resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    document.body.setAttribute('data-color-scheme', resolved);
-  }
-
-  /** Inject or update the user's custom CSS <style> block. */
-  function _applyCustomCSS(css) {
-    // Single tier: no custom CSS (advanced-only).
-    const effective = allFeaturesEnabled() ? css : '';
-    let el = document.getElementById('user-custom-css');
-    if (!effective) {
-      if (el) el.remove();
-      return;
-    }
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'user-custom-css';
-      document.head.appendChild(el);
-    }
-    el.textContent = effective;
-  }
-
-  /** Set the popup theme, forcing "classic" for all users. */
+  /** Apply the fixed LibreMail shell. */
   function _applyTheme() {
-    const theme = _settings.theme || 'modern';
-    document.body.setAttribute('data-theme', theme);
+    document.body.setAttribute('data-theme', 'libremail');
   }
-
-  // Live-update color scheme when OS theme changes (for "auto" mode)
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if ((_settings.colorScheme || 'auto') === 'auto') _applyColorScheme('auto');
-  });
 
   async function loadSettings() {
     const stored = await browser.storage.local.get('settings');
@@ -259,8 +204,7 @@
   /** Apply visual settings (theme, color scheme and custom CSS). */
   function _applyVisualSettings() {
     _applyTheme();
-    _applyColorScheme(_settings.colorScheme || 'auto');
-    _applyCustomCSS(_settings.customCSS || '');
+    _applyColorScheme();
   }
 
   /** Show/hide editor toolbars based on compose/reply format settings. */
@@ -5923,23 +5867,15 @@
 
   function applyDensity() {
     document.body.classList.remove('density-comfortable', 'density-cozy', 'density-compact');
-    const density = _settings.displayDensity || 'comfortable';
-    if (density !== 'comfortable') {
-      document.body.classList.add('density-' + density);
-    }
     if (IS_STANDALONE) {
       // Popped-out window: let CSS (body.standalone) fill the OS window so the
       // content tracks resizes. Clear any previously-set fixed dimensions.
       document.body.style.width = '';
       document.body.style.height = '';
     } else {
-      const width = Math.min(_settings.popupWidth || 420, 800);
-      const height = Math.min(_settings.popupHeight || 540, 600);
-      document.body.style.width = width + 'px';
-      document.body.style.height = height + 'px';
+      document.body.style.width = '460px';
+      document.body.style.height = '600px';
     }
-    // Mirror the now-applied theme/scheme/density for the next cold open.
-    _persistThemeBoot();
   }
 
   function render(state) {
@@ -6207,8 +6143,7 @@
     if (area === 'local' && changes.settings) {
       _settings = changes.settings.newValue || {};
       _applyTheme();
-      _applyColorScheme(_settings.colorScheme || 'auto');
-      _applyCustomCSS(_settings.customCSS || '');
+      _applyColorScheme();
       _applyFormatSettings();
       applyDensity();
       if (_savedState) render(_savedState);

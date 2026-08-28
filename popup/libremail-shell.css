@@ -1,0 +1,221 @@
+/* LibreMail shell — intentionally independent from the upstream visual system. */
+:root,
+body[data-theme="libremail"],
+body[data-color-scheme="light"] {
+  --purple: #0d7069;
+  --bg: #edf5f3;
+  --bg-secondary: #ffffff;
+  --bg-hover: #e3f0ed;
+  --text: #143235;
+  --text-primary: #143235;
+  --text-secondary: #526b6e;
+  --text-muted: #7b9294;
+  --border: #d7e6e3;
+  --header-bg: #123f42;
+  --header-text: #f5fffd;
+  --btn-bg: #0d7069;
+  --btn-text: #ffffff;
+  --error: #c9473f;
+  --danger: #c9473f;
+  --accent-coral: #f36c60;
+  --accent-mint: #bdebe1;
+}
+
+body {
+  width: 460px;
+  height: 600px;
+  overflow: hidden;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 105% -5%, rgba(243,108,96,.16), transparent 190px),
+    var(--bg);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+.header {
+  min-height: 70px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0 0 22px 22px;
+  background: linear-gradient(125deg, #0d3437, #135b59);
+  box-shadow: 0 10px 30px rgba(13,52,55,.2);
+}
+
+.header-left { gap: 10px; }
+.header-icon {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.12);
+}
+.header-wordmark { min-width: 0; }
+.header-title {
+  margin: 0;
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.05;
+}
+.header-subtitle {
+  display: block;
+  margin-top: 4px;
+  color: rgba(255,255,255,.65);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.header-right { gap: 5px; }
+.header .icon-btn {
+  width: 31px;
+  height: 31px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 10px;
+  color: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.055);
+}
+.header .icon-btn:hover {
+  color: white;
+  background: rgba(255,255,255,.15);
+}
+
+.status-bar {
+  min-height: 48px;
+  margin: 10px 12px 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(13,112,105,.12);
+  border-radius: 15px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 6px 18px rgba(21,68,66,.06);
+}
+.account-pills { gap: 6px; }
+.account-pill {
+  min-height: 28px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+.account-pill.active {
+  color: #07544e;
+  background: var(--accent-mint);
+}
+.last-checked { font-size: 10px; }
+.collapse-all-btn { border-radius: 8px; }
+
+.state { padding: 10px 12px 12px; }
+.state-message,
+.accounts-view,
+.account-section,
+.preview-container,
+.compose-container,
+.reply-container {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 12px 30px rgba(28,76,73,.07);
+  overflow: hidden;
+}
+
+.account-section { margin-bottom: 10px; }
+.account-section-header {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--acct-tint, #0d7069) 15%, var(--border));
+  background: color-mix(in srgb, var(--acct-tint, #0d7069) 7%, #fff);
+}
+.account-section-header:hover {
+  background: color-mix(in srgb, var(--acct-tint, #0d7069) 12%, #fff);
+}
+.account-section-title { font-weight: 750; letter-spacing: -.01em; }
+.account-section-count,
+.badge { border-radius: 999px; }
+
+.message-item {
+  min-height: 66px;
+  margin: 5px 7px;
+  padding: 10px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+}
+.message-item:hover { background: #eef7f5; }
+.message-item.unread {
+  background: #e8f5f2;
+  box-shadow: inset 3px 0 #0d7069;
+}
+.sender-avatar { border-radius: 12px; }
+.message-sender { font-weight: 750; }
+.message-subject { color: var(--text-secondary); }
+.message-time { color: var(--text-muted); font-size: 10px; }
+.message-actions { border-radius: 10px; background: white; box-shadow: 0 5px 15px rgba(20,50,53,.1); }
+
+.accounts-add { padding: 18px; }
+.accounts-add-title {
+  margin-top: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+.login-input,
+.compose-input,
+.reply-input,
+select,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #f8fbfa;
+}
+.login-input:focus,
+.compose-input:focus,
+.reply-input:focus,
+textarea:focus { border-color: #0d7069; box-shadow: 0 0 0 3px rgba(13,112,105,.1); }
+
+.btn-primary {
+  border: 0;
+  border-radius: 11px;
+  background: #0d7069;
+  box-shadow: 0 7px 18px rgba(13,112,105,.18);
+}
+.btn-primary:hover { background: #095d57; }
+.btn-secondary { border-radius: 11px; color: #0d7069; border-color: var(--border); background: white; }
+.compose-fab,
+#btn-compose {
+  border-radius: 14px;
+  background: var(--accent-coral);
+  box-shadow: 0 9px 22px rgba(243,108,96,.24);
+}
+
+.preview-header,
+.compose-header,
+.reply-header {
+  min-height: 54px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--border);
+  background: #f7fbfa;
+}
+.preview-body { background: white; }
+.editor-toolbar {
+  border-color: var(--border);
+  background: #f4f9f8;
+}
+.editor-btn { border-radius: 8px; }
+
+.dropdown-menu,
+.color-picker-panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(17,58,59,.16);
+}
+
+/* Account identity remains useful; manual account-color customization does not. */
+.account-color-wrap { display: none !important; }
+
+body.standalone {
+  width: 100%;
+  height: 100%;
+}

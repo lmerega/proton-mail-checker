@@ -14,6 +14,7 @@ test('manifest is Chrome MV3 and branded for LibreMail', () => {
   assert.equal(manifest.update_url, undefined);
   assert.equal(manifest.browser_specific_settings, undefined);
   assert.equal(manifest.applications, undefined);
+  assert.equal(manifest.options_ui.open_in_tab, true);
 });
 
 test('manifest permissions and origins stay narrow', () => {

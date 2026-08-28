@@ -15,9 +15,16 @@
 </head>
 <body>
   <div class="options-container">
-    <h1>LibreMail for Proton — Settings</h1>
+    <header class="settings-hero">
+      <img src="../icons/icon-64.png" alt="">
+      <div>
+        <p class="settings-kicker">LIBREMAIL CONTROL ROOM</p>
+        <h1 data-i18n="settingsEssentialTitle">Essential preferences</h1>
+        <p data-i18n="settingsEssentialDesc">Only the controls that meaningfully change your mail workflow.</p>
+      </div>
+    </header>
 
-    <details class="settings-section">
+    <details class="settings-section" id="general-section" open>
       <summary data-i18n="general">General</summary>
 
       <div class="option-group">
@@ -49,46 +56,6 @@
         <div class="option-row">
           <input type="range" id="popup-height" min="300" max="600" step="10">
           <input type="number" id="popup-height-value" class="range-input" min="300" max="600" step="1" value="540"><span class="range-max">/ 600 px</span>
-        </div>
-      </div>
-
-      <div class="option-group">
-        <label for="theme-select" data-i18n="theme">Theme</label>
-        <div class="option-row">
-          <select id="theme-select">
-            <option value="classic" data-i18n="themeClassic">Classic</option>
-            <option value="modern" data-i18n="themeModern">Modern</option>
-            <option value="material" data-i18n="themeMaterial">Material</option>
-            <!-- Colour themes -->
-            <option value="slate" data-i18n="themeSlate">Slate</option>
-            <option value="graphite" data-i18n="themeGraphite">Graphite</option>
-            <option value="paper" data-i18n="themePaper">Paper</option>
-            <option value="nord" data-i18n="themeNord">Nord</option>
-            <option value="solarized" data-i18n="themeSolarized">Solarized</option>
-            <option value="forest" data-i18n="themeForest">Forest</option>
-            <option value="blossom" data-i18n="themeBlossom">Blossom</option>
-            <option value="terminal" data-i18n="themeTerminal">Terminal</option>
-            <option value="sunset" data-i18n="themeSunset">Sunset</option>
-            <option value="ocean" data-i18n="themeOcean">Ocean</option>
-            <!-- View / layout themes -->
-            <option value="stream" data-i18n="themeStream">Stream</option>
-            <option value="timeline" data-i18n="themeTimeline">Timeline</option>
-            <option value="digest" data-i18n="themeDigest">Digest</option>
-            <option value="hud" data-i18n="themeHud">HUD</option>
-            <option value="brutalist" data-i18n="themeBrutalist">Brutalist</option>
-            <option value="postcard" data-i18n="themePostcard">Postcard</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="option-group">
-        <label for="color-scheme" data-i18n="colorScheme">Color scheme</label>
-        <div class="option-row">
-          <select id="color-scheme">
-            <option value="auto" data-i18n="colorSchemeAuto">Auto (follow system)</option>
-            <option value="light" data-i18n="colorSchemeLight">Light</option>
-            <option value="dark" data-i18n="colorSchemeDark">Dark</option>
-          </select>
         </div>
       </div>
 
@@ -336,22 +303,13 @@
       </div>
 
       <div class="option-group">
-        <label for="custom-css" data-i18n="customCSS">Custom CSS</label>
-        <textarea id="custom-css" class="custom-css-input" rows="4" spellcheck="false" placeholder="/* Override any style */"></textarea>
-        <div class="option-row option-row-spaced">
-          <button id="btn-download-css" class="btn-action" data-i18n="downloadCurrentCSS">Download current CSS</button>
-        </div>
-        <p class="option-hint" data-i18n="customCSSHint">Add your own CSS to customize the popup appearance. Applied after all theme styles.</p>
-      </div>
-
-      <div class="option-group">
         <label data-i18n="quickActions">Quick actions (drag to reorder)</label>
         <div id="actions-sortable" class="actions-sortable"></div>
         <p class="option-hint" data-i18n="quickActionsDescription">Checked actions are shown on hover. Unchecked actions are in the overflow menu. Order applies everywhere.</p>
       </div>
     </details>
 
-    <details class="settings-section">
+    <details class="settings-section" id="notifications-section" open>
       <summary data-i18n="notifications">Notifications</summary>
 
       <div class="option-group">
@@ -408,14 +366,6 @@
         </label>
       </div>
 
-      <div class="option-group">
-        <label for="badge-color" data-i18n="badgeColor">Badge color</label>
-        <div class="option-row">
-          <input type="color" id="badge-color" value="#FF5A4E">
-          <span id="badge-color-preview" class="color-preview"></span>
-          <span class="range-value" data-i18n="unreadCountBadge">Unread count badge</span>
-        </div>
-      </div>
     </details>
 
     <details class="settings-section" id="quiet-rules-section">
@@ -440,7 +390,7 @@
       </div>
     </details>
 
-    <details class="settings-section">
+    <details class="settings-section" id="behavior-section" open>
       <summary data-i18n="behavior">Behavior</summary>
 
       <div class="option-group">
@@ -589,17 +539,7 @@
       </div>
     </details>
 
-    <details class="settings-section">
-      <summary data-i18n="accountAlignment">Account Alignment</summary>
-      <p class="option-hint" data-i18n="accountAlignmentDesc">Maps extension accounts to Proton Mail web interface slots (/u/0/, /u/1/, ...). Auto-detected when you use Proton Mail in the browser. Override manually if needed.</p>
-      <div id="account-alignment-list" class="account-alignment-list"></div>
-      <div class="option-group">
-        <button id="btn-refresh-alignment" class="btn-action" data-i18n="refreshAlignment">Refresh</button>
-        <p class="option-hint" data-i18n="refreshAlignmentDesc">Opens Proton Mail to detect account slots. Each account must have been opened at least once in the Proton Mail web interface (mail.proton.me) for detection to work.</p>
-      </div>
-    </details>
-
-    <details class="settings-section">
+    <details class="settings-section" id="data-section" open>
       <summary data-i18n="data">Data</summary>
 
       <div class="option-group">

@@ -65,9 +65,6 @@
   const popupWidthValue = document.getElementById('popup-width-value');
   const popupHeight = document.getElementById('popup-height');
   const popupHeightValue = document.getElementById('popup-height-value');
-  const themeSelect = document.getElementById('theme-select');
-  const colorSchemeSelect = document.getElementById('color-scheme');
-  const customCSSInput = document.getElementById('custom-css');
   const displayDensity = document.getElementById('display-density');
   const maxEmails = document.getElementById('max-emails');
   const senderDisplay = document.getElementById('sender-display');
@@ -83,8 +80,6 @@
   const soundSettings = document.getElementById('sound-settings');
   const volumeSettings = document.getElementById('volume-settings');
   const notificationPreviewText = document.getElementById('notification-preview-text');
-  const badgeColor = document.getElementById('badge-color');
-  const badgeColorPreview = document.getElementById('badge-color-preview');
   const autoMarkReadPreview = document.getElementById('auto-mark-read-preview');
   const autoMarkReadReply = document.getElementById('auto-mark-read-reply');
   const autoMarkReadArchive = document.getElementById('auto-mark-read-archive');
@@ -275,25 +270,6 @@
     volumeSettings.style.display = show ? '' : 'none';
   }
 
-  /** Apply color scheme to the options page itself. */
-  function _applyColorScheme(scheme) {
-    let resolved = scheme;
-    if (scheme === 'auto') {
-      resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    document.body.setAttribute('data-color-scheme', resolved);
-  }
-
-  // Live-update when OS theme changes (for "auto" mode)
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (colorSchemeSelect.value === 'auto') _applyColorScheme('auto');
-  });
-
-  // Live-update when color scheme select changes
-  colorSchemeSelect.addEventListener('change', () => {
-    _applyColorScheme(colorSchemeSelect.value);
-  });
-
   /** Load saved settings into the form. */
   /** Show a transient message in the main status element, then clear it. */
   function showStatus(text, ms = 2000) {
@@ -341,10 +317,6 @@
     popupWidthValue.value = s.popupWidth;
     popupHeight.value = s.popupHeight;
     popupHeightValue.value = s.popupHeight;
-    themeSelect.value = s.theme || 'modern';
-    colorSchemeSelect.value = s.colorScheme || 'auto';
-    customCSSInput.value = s.customCSS || '';
-    _applyColorScheme(s.colorScheme || 'auto');
     displayDensity.value = s.displayDensity;
     maxEmails.value = String(s.maxEmailsPerAccount);
     senderDisplay.value = s.senderDisplayFormat;
@@ -358,8 +330,6 @@
     notificationVolume.value = s.notificationVolume;
     volumeValue.textContent = s.notificationVolume + '%';
     notificationPreviewText.checked = s.notificationPreviewText;
-    badgeColor.value = s.badgeColor;
-    badgeColorPreview.style.background = s.badgeColor;
     autoMarkReadPreview.checked = s.autoMarkReadOnPreview;
     autoMarkReadReply.checked = s.autoMarkReadOnReply;
     autoMarkReadArchive.checked = s.autoMarkReadOnArchive;
@@ -418,9 +388,9 @@
       pollIntervalMinutes: parseInt(pollInterval.value, 10),
       popupWidth: parseInt(popupWidth.value, 10),
       popupHeight: parseInt(popupHeight.value, 10),
-      theme: themeSelect.value,
-      colorScheme: colorSchemeSelect.value,
-      customCSS: customCSSInput.value,
+      theme: 'libremail',
+      colorScheme: 'light',
+      customCSS: '',
       displayDensity: displayDensity.value,
       maxEmailsPerAccount: parseInt(maxEmails.value, 10),
       senderDisplayFormat: senderDisplay.value,
@@ -432,7 +402,7 @@
       notificationSound: notificationSound.value,
       notificationVolume: parseInt(notificationVolume.value, 10),
       notificationPreviewText: notificationPreviewText.checked,
-      badgeColor: badgeColor.value,
+      badgeColor: '#F36C60',
       autoMarkReadOnPreview: autoMarkReadPreview.checked,
       autoMarkReadOnReply: autoMarkReadReply.checked,
       autoMarkReadOnArchive: autoMarkReadArchive.checked,
@@ -502,12 +472,11 @@
     pollInterval, popupWidth, popupHeight, displayDensity, maxEmails, senderDisplay, previewLines, use24hTime,
     notificationsEnabled, notificationClickAction,
     notificationSoundEnabled, notificationSound,
-    notificationVolume, notificationPreviewText, badgeColor,
+    notificationVolume, notificationPreviewText,
     autoMarkReadPreview, autoMarkReadReply,
     autoMarkReadArchive, autoMarkReadDelete, autoMarkReadSpam,
     autoMarkReadPhishing, autoMarkReadStar, autoMarkReadMoveToFolder, autoMarkReadLabel,
     hideSendArchive, prettifyRaw, imageAttachMode, autoAdvance, navCrossAccount, navWrap,
-    themeSelect, colorSchemeSelect, customCSSInput,
     alwaysLoadExternal, loadSenderIconsAlwaysInput, senderIconFaviconFallbackInput, emailCanvasHeuristicInput, codeDetectionEnabledInput, aiAssistantEnabledInput,
     previewFormat, composeMode, composeFormat, replyFormat, spellcheckLanguage, languageSelect,
     driveDefaultFolderInput, driveDefaultExpiration, driveDefaultPermission,
@@ -515,24 +484,6 @@
   for (const input of inputs) {
     input.addEventListener('change', saveSettings);
   }
-
-  // Download current CSS as template
-  document.getElementById('btn-download-css').addEventListener('click', async () => {
-    try {
-      const cssUrl = browser.runtime.getURL('popup/popup.css');
-      const resp = await fetch(cssUrl);
-      const css = await resp.text();
-      const blob = new Blob([css], { type: 'text/css' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'popup-theme-template.css';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* ignore */
-    }
-  });
 
   // Slider ↔ number input sync
   popupWidth.addEventListener('input', () => {
@@ -565,11 +516,6 @@
 
   notificationVolume.addEventListener('input', () => {
     volumeValue.textContent = notificationVolume.value + '%';
-  });
-
-  // Badge color preview
-  badgeColor.addEventListener('input', () => {
-    badgeColorPreview.style.background = badgeColor.value;
   });
 
   // Sound toggle: show/hide sub-settings
@@ -1615,119 +1561,7 @@
     });
   }
 
-  // --- Account Alignment ---
-
-  const alignmentList = document.getElementById('account-alignment-list');
-  const btnRefreshAlignment = document.getElementById('btn-refresh-alignment');
-
-  async function loadAccountAlignment() {
-    let mapping;
-    try {
-      mapping = await browser.runtime.sendMessage({ type: 'GET_ACCOUNT_MAPPING' });
-    } catch (e) {
-      // Background script not ready yet. Retry after a short delay
-      setTimeout(loadAccountAlignment, 1000);
-      return;
-    }
-    if (!mapping || !Array.isArray(mapping)) {
-      alignmentList.textContent = ProtonI18n.t('noAccountsConfigured');
-      return;
-    }
-
-    alignmentList.textContent = '';
-    for (const acct of mapping) {
-      const row = document.createElement('div');
-      row.className = 'alignment-row';
-
-      const label = document.createElement('span');
-      label.className = 'alignment-label';
-      label.textContent = acct.label || acct.email;
-      label.title = acct.email;
-
-      const prefix = document.createElement('span');
-      prefix.className = 'alignment-slot-prefix';
-      prefix.textContent = '/u/';
-      prefix.style.fontSize = '13px';
-      prefix.style.color = 'var(--text-secondary)';
-
-      const input = document.createElement('input');
-      input.type = 'number';
-      input.className = 'alignment-slot';
-      input.min = '0';
-      input.max = '9';
-      input.value = acct.activeSlot;
-      input.title = ProtonI18n.t('webSlotIndex');
-
-      const suffix = document.createElement('span');
-      suffix.textContent = '/';
-      suffix.style.fontSize = '13px';
-      suffix.style.color = 'var(--text-secondary)';
-
-      const source = document.createElement('span');
-      source.className = 'alignment-source ' + acct.source;
-      const sourceLabel = document.createElement('span');
-      sourceLabel.textContent = ProtonI18n.t('source_' + acct.source);
-      source.appendChild(sourceLabel);
-      if (acct.source === 'detected' && acct.detectedAt) {
-        try {
-          const d = new Date(acct.detectedAt);
-          const dateEl = document.createElement('span');
-          dateEl.className = 'alignment-date';
-          dateEl.textContent = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          source.appendChild(dateEl);
-        } catch (e) { console.warn('[Options] Sync source date parse failed:', e.message); }
-      }
-
-      const clearBtn = document.createElement('button');
-      clearBtn.className = 'alignment-clear';
-      clearBtn.textContent = '\u00D7';
-      clearBtn.title = ProtonI18n.t('clearOverride');
-      clearBtn.style.visibility = acct.source === 'manual' ? 'visible' : 'hidden';
-
-      input.addEventListener('change', async () => {
-        const val = parseInt(input.value, 10);
-        if (isNaN(val) || val < 0) { input.value = acct.activeSlot; return; }
-        await browser.runtime.sendMessage({
-          type: 'SET_ACCOUNT_MAPPING', accountId: acct.id, slot: val,
-        });
-        await loadAccountAlignment();
-      });
-
-      clearBtn.addEventListener('click', async () => {
-        await browser.runtime.sendMessage({
-          type: 'SET_ACCOUNT_MAPPING', accountId: acct.id, slot: null,
-        });
-        await loadAccountAlignment();
-      });
-
-      row.appendChild(label);
-      row.appendChild(prefix);
-      row.appendChild(input);
-      row.appendChild(suffix);
-      row.appendChild(source);
-      row.appendChild(clearBtn);
-      alignmentList.appendChild(row);
-    }
-  }
-
-  btnRefreshAlignment.addEventListener('click', async () => {
-    btnRefreshAlignment.disabled = true;
-    btnRefreshAlignment.textContent = ProtonI18n.t('refreshAlignment') + '...';
-    try {
-      const mapping = await browser.runtime.sendMessage({ type: 'RESCAN_ACCOUNT_MAPPING' });
-      if (mapping && Array.isArray(mapping)) {
-        // Re-render with the fresh mapping
-        alignmentList.textContent = '';
-        // Temporarily store and re-call with the data
-      }
-      await loadAccountAlignment();
-    } catch (e) { console.warn('[Options] Alignment refresh failed:', e.message); }
-    btnRefreshAlignment.disabled = false;
-    btnRefreshAlignment.textContent = ProtonI18n.t('refreshAlignment');
-  });
-
   loadSettings();
-  loadAccountAlignment();
 
   const manifest = browser.runtime.getManifest();
   document.getElementById('version-info').textContent = manifest.name + ' v' + manifest.version;

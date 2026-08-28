@@ -5013,7 +5013,3 @@ body[data-theme="brutalist"] { font-family: var(--font-head); }
 .drive-share-seg-btn.active + .drive-share-seg-btn { border-left: 1px solid var(--purple); }
 .drive-share-select { width: 100%; }
 
-
-/* ── Custom user CSS injection point (applied last) ── */
-/* The <style id="custom-css"> element is injected by JS */
-

@@ -2,8 +2,8 @@
 
 LibreMail is a free and open-source Chrome extension for checking and managing
 Proton Mail from the browser toolbar. It supports multiple accounts, encrypted
-message reading, compose and reply, attachments, notifications, calendar
-invitations and extensive customization.
+message reading, compose and reply, attachments, notifications and calendar
+invitations through a focused LibreMail interface with essential preferences.
 
 > **Early fork notice:** use a dedicated Proton account without sensitive mail
 > for the first manual tests. Proton's service interfaces can change and this
@@ -38,6 +38,5 @@ The package command creates `artifacts/libremail-for-proton-<version>-chrome.zip
 
 ## Attribution and license
 
-This project is a modified MIT-licensed fork of LibreMail for Proton
-1.13.3 by Bjoern Olausson. See `LICENSE` and `NOTICE.md`.
-
+This project is a modified MIT-licensed fork of **Mail Checker for Proton Mail
+1.13.3** by Bjoern Olausson. See `LICENSE` and `NOTICE.md`.

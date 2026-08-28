@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:;">
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="libremail-shell.css">
   <link rel="stylesheet" href="../lib/dialog.css">
   <script src="../lib/i18n.js" defer></script>
   <script src="../lib/dialog.js" defer></script>
@@ -22,17 +23,14 @@
   <script src="popup.js" defer></script>
 </head>
 <body>
-  <!-- Early theme/window-mode boot: applies the persisted theme + colour
-       scheme synchronously before first paint to avoid a light-theme flash.
-       Must stay the first element in <body>. External file (CSP blocks
-       inline scripts). -->
-  <script src="theme-boot.js"></script>
-
-  <!-- Header -->
+  <!-- LibreMail application bar -->
   <header class="header">
     <div class="header-left">
       <img src="../icons/icon-32.png" alt="" class="header-icon">
-      <h1 class="header-title" data-i18n="protonMail">Proton Mail</h1>
+      <div class="header-wordmark">
+        <h1 class="header-title">LibreMail</h1>
+        <span class="header-subtitle">Proton inbox companion</span>
+      </div>
     </div>
     <div class="header-right">
       <button id="btn-account" class="icon-btn" data-i18n-title="accounts" title="Accounts">
