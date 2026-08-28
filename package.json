@@ -1,6 +1,6 @@
 {
   "name": "libremail-for-proton",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Unofficial, free and open-source Proton Mail checker for Chrome",
   "license": "MIT",

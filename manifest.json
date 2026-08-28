@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LibreMail for Proton",
   "short_name": "LibreMail",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Unofficial, free and open-source Proton Mail checker for Chrome.",
   "icons": {
     "16": "icons/icon-16.png",

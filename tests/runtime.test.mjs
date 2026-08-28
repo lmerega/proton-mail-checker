@@ -36,6 +36,9 @@ test('all extension features are enabled without entitlement state', () => {
 
 test('LibreMail shell replaces appearance and account-alignment controls', () => {
   assert.match(runtimeText, /libremail-shell\.css/);
+  assert.match(runtimeText, /id="shell-menu"/);
+  assert.match(runtimeText, /class="shell-menu-item"/);
+  assert.match(runtimeText, /btn\.dataset\.label = title/);
   for (const removedControl of [
     'id="theme-select"', 'id="color-scheme"', 'id="custom-css"',
     'id="badge-color"', 'id="account-alignment-list"',

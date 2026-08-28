@@ -87,9 +87,18 @@
   const btnRetry = document.getElementById('btn-retry');
   const btnOpen = document.getElementById('btn-open');
   const btnCollapseAll = document.getElementById('btn-collapse-all');
+  const shellMenu = document.getElementById('shell-menu');
 
-  const ICON_ACCOUNT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/></svg>';
-  const ICON_BACK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/></svg>';
+  function _setAccountMenuLabel(isBack = false) {
+    btnAccount.textContent = isBack
+      ? ProtonI18n.t('backToInbox')
+      : ProtonI18n.t('accounts') + ' — ' + ProtonI18n.t('addAccount');
+    btnAccount.title = isBack ? ProtonI18n.t('backToInbox') : ProtonI18n.t('accounts');
+  }
+
+  shellMenu.querySelectorAll('.shell-menu-item').forEach((item) => {
+    item.addEventListener('click', () => { shellMenu.open = false; });
+  });
 
   /** Parse an HTML string and set it as the content of an element (avoids innerHTML). */
   function _setHTML(el, html) {
@@ -1056,8 +1065,7 @@
     // jump back to the Accounts view.
     _clearAccountDraft();
     _showingAccounts = false;
-    _setHTML(btnAccount, ICON_ACCOUNT);
-    btnAccount.title = ProtonI18n.t('accounts');
+    _setAccountMenuLabel(false);
     // Restore accounts list and title (may have been hidden by _showReauthForm)
     accountsList.classList.remove('hidden');
     const addTitle = document.querySelector('.accounts-add-title');
@@ -1090,8 +1098,7 @@
     if (addTitle) addTitle.textContent = ProtonI18n.t('signIn');
 
     if (_savedState && _savedState.isLoggedIn) {
-      _setHTML(btnAccount, ICON_BACK);
-      btnAccount.title = ProtonI18n.t('backToInbox');
+      _setAccountMenuLabel(true);
     }
     showState('accounts');
     loginPassword.focus();
@@ -1116,8 +1123,7 @@
 
     // Show back button + swap header icon if there's an inbox to go back to
     if (_savedState && _savedState.isLoggedIn) {
-      _setHTML(btnAccount, ICON_BACK);
-      btnAccount.title = ProtonI18n.t('backToInbox');
+      _setAccountMenuLabel(true);
     }
 
     // Fetch fresh account list
@@ -5189,6 +5195,8 @@
     const btn = document.createElement('button');
     btn.className = 'action-btn ' + className;
     btn.title = title;
+    btn.dataset.label = title;
+    btn.setAttribute('aria-label', title);
     _setHTML(btn, iconHtml);
     btn.addEventListener('click', handler);
     return btn;
@@ -5285,7 +5293,7 @@
         const composeBtn = document.createElement('button');
         composeBtn.className = 'account-header-btn';
         composeBtn.title = ProtonI18n.t('compose');
-        _setHTML(composeBtn, '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5L13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175l-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>');
+        composeBtn.textContent = ProtonI18n.t('compose');
         composeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!requireFeature('compose')) return;
@@ -5305,7 +5313,7 @@
       const collapseBtn = document.createElement('button');
       collapseBtn.className = 'account-header-btn account-collapse-btn';
       collapseBtn.title = ProtonI18n.t('collapse');
-      _setHTML(collapseBtn, '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/></svg>');
+      collapseBtn.textContent = ProtonI18n.t('collapse');
       headerRight.appendChild(collapseBtn);
 
       // Burger menu (bulk actions). Shown to all users (upgrade toast on
@@ -5314,7 +5322,7 @@
         const burgerBtn = document.createElement('button');
         burgerBtn.className = 'account-header-btn account-burger-btn';
         burgerBtn.title = ProtonI18n.t('bulkActions');
-        _setHTML(burgerBtn, '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/></svg>');
+        burgerBtn.textContent = ProtonI18n.t('bulkActions');
         burgerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!requireFeature('bulkActions')) return;
@@ -5382,6 +5390,7 @@
         section.collapsed = !section.collapsed;
         collapseBtn.classList.toggle('collapsed', section.collapsed);
         collapseBtn.title = section.collapsed ? ProtonI18n.t('expand') : ProtonI18n.t('collapse');
+        collapseBtn.textContent = collapseBtn.title;
         for (const item of msgItems) {
           item.classList.toggle('hidden', section.collapsed);
         }
@@ -5714,8 +5723,8 @@
     // Sort by user-defined order, then filter by condition
     const sorted = _sortActionsByOrder(allActions, actionOrder);
     const available = sorted.filter(a => a.condition !== false);
-    const primary = available.filter(a => visibleActions.includes(a.key));
-    const overflow = available.filter(a => !visibleActions.includes(a.key));
+    const primary = available.filter(a => visibleActions.includes(a.key)).slice(0, 2);
+    const overflow = available.filter(a => !primary.includes(a));
 
     for (const a of primary) {
       actions.appendChild(createActionBtn(a.cls, a.title, a.icon, a.handler));
@@ -5881,8 +5890,7 @@
   function render(state) {
     _savedState = state;
     _showingAccounts = false;
-    _setHTML(btnAccount, ICON_ACCOUNT);
-    btnAccount.title = ProtonI18n.t('accounts');
+    _setAccountMenuLabel(false);
 
     document.body.classList.add('all-features-enabled');
 
