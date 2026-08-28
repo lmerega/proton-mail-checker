@@ -1,0 +1,8 @@
+dist/
+artifacts/
+node_modules/
+*.zip
+*.pem
+.DS_Store
+Thumbs.db
+
