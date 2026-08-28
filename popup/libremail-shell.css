@@ -2,23 +2,23 @@
 :root,
 body[data-theme="libremail"],
 body[data-color-scheme="light"] {
-  --purple: #315fdb;
-  --bg: #f2f5fa;
-  --bg-secondary: #ffffff;
-  --bg-hover: #e8eef8;
-  --text: #17233b;
-  --text-primary: #17233b;
-  --text-secondary: #4c5c77;
-  --text-muted: #718099;
-  --border: #d6deea;
-  --header-bg: #ffffff;
-  --header-text: #17233b;
-  --btn-bg: #315fdb;
+  --purple: #5b82f6;
+  --bg: #08111f;
+  --bg-secondary: #101c31;
+  --bg-hover: #172744;
+  --text: #f3f6fc;
+  --text-primary: #f3f6fc;
+  --text-secondary: #bdc9dc;
+  --text-muted: #8493ad;
+  --border: #293956;
+  --header-bg: #0c1729;
+  --header-text: #f3f6fc;
+  --btn-bg: #426de5;
   --btn-text: #ffffff;
   --error: #c9473f;
   --danger: #c9473f;
   --accent-coral: #e85d4a;
-  --accent-mint: #dce7ff;
+  --accent-mint: #203b70;
 }
 
 body {
@@ -27,7 +27,7 @@ body {
   overflow: hidden;
   color: var(--text);
   background:
-    radial-gradient(circle at 105% -5%, rgba(49,95,219,.12), transparent 210px),
+    radial-gradient(circle at 105% -5%, rgba(67,109,229,.24), transparent 230px),
     var(--bg);
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
@@ -38,8 +38,8 @@ body {
   border: 0;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(23,35,59,.07);
+  background: #0c1729;
+  box-shadow: 0 6px 18px rgba(0,0,0,.28);
 }
 
 .header-left { gap: 10px; }
@@ -48,12 +48,12 @@ body {
   height: 38px;
   padding: 3px;
   border-radius: 12px;
-  background: #edf2ff;
+  background: #172846;
 }
 .header-wordmark { min-width: 0; }
 .header-title {
   margin: 0;
-  color: #17233b;
+  color: #f7f9ff;
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -.025em;
@@ -62,7 +62,7 @@ body {
 .header-subtitle {
   display: block;
   margin-top: 4px;
-  color: #63718a;
+  color: #96a9c6;
   font-size: 9px;
   font-weight: 650;
   letter-spacing: .08em;
@@ -74,10 +74,10 @@ body {
 .shell-menu > summary {
   min-height: 34px;
   padding: 0 12px;
-  border: 1px solid #cbd6e6;
+  border: 1px solid #344765;
   border-radius: 9px;
-  color: #27426f;
-  background: #f5f8fd;
+  color: #dce6f7;
+  background: #16243b;
   font: inherit;
   font-size: 11px;
   font-weight: 750;
@@ -100,10 +100,10 @@ body {
   z-index: 100;
   width: 205px;
   padding: 7px;
-  border: 1px solid #cdd7e6;
+  border: 1px solid #334663;
   border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 16px 36px rgba(23,35,59,.18);
+  background: #101c31;
+  box-shadow: 0 18px 42px rgba(0,0,0,.42);
 }
 .shell-menu-item {
   display: flex;
@@ -112,7 +112,7 @@ body {
   padding: 8px 10px;
   border: 0;
   border-radius: 8px;
-  color: #253651;
+  color: #e4ebf7;
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -121,30 +121,30 @@ body {
   cursor: pointer;
 }
 .shell-menu-item:has(small) { flex-direction: column; align-items: flex-start; }
-.shell-menu-item small { margin-top: 2px; color: #6a7890; font-size: 10px; font-weight: 500; }
-.shell-menu-item:hover { color: #234db7; background: #edf2ff; }
-.shell-menu-item.dnd-active { color: #9a3c2f; background: #fff0ed; }
+.shell-menu-item small { margin-top: 2px; color: #8fa0bb; font-size: 10px; font-weight: 500; }
+.shell-menu-item:hover { color: #fff; background: #1c3155; }
+.shell-menu-item.dnd-active { color: #ffb2a8; background: #42242a; }
 .header .icon-btn {
   width: 31px;
   height: 31px;
-  border: 1px solid #d9e1ee;
+  border: 1px solid #344765;
   border-radius: 10px;
-  color: #41516d;
-  background: #f6f8fc;
+  color: #cbd7e9;
+  background: #16243b;
 }
 .header .icon-btn:hover {
-  color: #234db7;
-  background: #e8efff;
+  color: #fff;
+  background: #244272;
 }
 
 .status-bar {
   min-height: 48px;
   margin: 10px 12px 0;
   padding: 7px 10px;
-  border: 1px solid #d6deea;
+  border: 1px solid #293956;
   border-radius: 11px;
-  background: #ffffff;
-  box-shadow: 0 5px 14px rgba(23,35,59,.05);
+  background: #101c31;
+  box-shadow: 0 5px 14px rgba(0,0,0,.2);
 }
 .account-pills { gap: 6px; }
 .account-pill {
@@ -155,7 +155,7 @@ body {
   background: transparent;
 }
 .account-pill.active {
-  color: #234db7;
+  color: #f2f6ff;
   background: var(--accent-mint);
 }
 .last-checked { font-size: 10px; }
@@ -170,8 +170,8 @@ body {
 .reply-container {
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 10px 24px rgba(23,35,59,.07);
+  background: #101c31;
+  box-shadow: 0 10px 24px rgba(0,0,0,.24);
   overflow: hidden;
 }
 
@@ -180,31 +180,31 @@ body {
   min-height: 48px;
   padding: 8px 12px;
   border: 0;
-  --header-text: #17233b !important;
-  --header-overlay: rgba(49,95,219,.1) !important;
+  --header-text: #f3f6fc !important;
+  --header-overlay: rgba(255,255,255,.1) !important;
   border-bottom: 1px solid color-mix(in srgb, var(--acct-tint, #315fdb) 24%, var(--border));
   border-left: 4px solid var(--acct-tint, #315fdb) !important;
-  background: color-mix(in srgb, var(--acct-tint, #315fdb) 15%, #fff);
+  background: color-mix(in srgb, var(--acct-tint, #315fdb) 24%, #101c31);
 }
 .account-section-header:hover {
-  background: color-mix(in srgb, var(--acct-tint, #315fdb) 11%, #fff);
+  background: color-mix(in srgb, var(--acct-tint, #315fdb) 32%, #101c31);
 }
 .account-section-label,
 .account-section-count,
-.account-header-btn { color: #17233b !important; opacity: 1; }
+.account-header-btn { color: #f3f6fc !important; opacity: 1; }
 .account-section-title { font-weight: 750; letter-spacing: -.01em; }
 .account-header-btn {
   width: auto;
   min-width: 0;
   height: 25px;
   padding: 0 7px;
-  border: 1px solid #c7d2e3;
+  border: 1px solid #435675;
   border-radius: 7px;
-  background: rgba(255,255,255,.72);
+  background: rgba(8,17,31,.46);
   font-size: 9px;
   font-weight: 750;
 }
-.account-header-btn:hover { color: #234db7 !important; background: #fff; }
+.account-header-btn:hover { color: #fff !important; background: #315fdb; }
 .account-section-count,
 .badge { border-radius: 999px; }
 
@@ -216,24 +216,24 @@ body {
   border-radius: 13px;
   background: transparent;
 }
-.message-item:hover { background: #edf2fb; }
+.message-item:hover { background: #172744; }
 .message-item.unread {
-  background: #eaf0ff;
-  box-shadow: inset 3px 0 #315fdb;
+  background: #15294a;
+  box-shadow: inset 3px 0 #5b82f6;
 }
 .sender-avatar { border-radius: 12px; }
 .message-sender { font-weight: 750; }
 .message-subject { color: var(--text-secondary); }
 .message-time { color: var(--text-muted); font-size: 10px; }
-.message-actions { border-radius: 10px; background: white; box-shadow: 0 5px 15px rgba(20,50,53,.1); }
+.message-actions { border-radius: 10px; background: #101c31; box-shadow: 0 5px 15px rgba(0,0,0,.28); }
 .msg-actions .action-btn:not(.action-more) {
   width: auto;
   min-width: 0;
   padding: 0 8px;
-  border: 1px solid #cad5e5;
+  border: 1px solid #3c4f6e;
   border-radius: 7px;
-  color: #28446f;
-  background: #fff;
+  color: #dce6f7;
+  background: #16243b;
   font-size: 9px;
   font-weight: 750;
 }
@@ -262,7 +262,8 @@ select,
 textarea {
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: #f7f9fc;
+  color: var(--text);
+  background: #0b1628;
 }
 .login-input:focus,
 .compose-input:focus,
@@ -276,7 +277,7 @@ textarea:focus { border-color: #315fdb; box-shadow: 0 0 0 3px rgba(49,95,219,.14
   box-shadow: 0 7px 18px rgba(49,95,219,.2);
 }
 .btn-primary:hover { background: #244db9; }
-.btn-secondary { border-radius: 11px; color: #315fdb; border-color: var(--border); background: white; }
+.btn-secondary { border-radius: 11px; color: #cbd8ee; border-color: var(--border); background: #16243b; }
 .compose-fab,
 #btn-compose {
   border-radius: 14px;
@@ -290,12 +291,12 @@ textarea:focus { border-color: #315fdb; box-shadow: 0 0 0 3px rgba(49,95,219,.14
   min-height: 54px;
   padding: 10px 13px;
   border-bottom: 1px solid var(--border);
-  background: #f6f8fc;
+  background: #111f35;
 }
-.preview-body { background: white; }
+.preview-body { color: var(--text); background: #0c1729; }
 .editor-toolbar {
   border-color: var(--border);
-  background: #f2f5fa;
+  background: #101c31;
 }
 .editor-btn { border-radius: 8px; }
 

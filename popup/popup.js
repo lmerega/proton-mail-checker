@@ -411,7 +411,6 @@
       status.className = 'account-status';
       const parts = [];
       if (acc.unreadCount > 0) parts.push(ProtonI18n.t('unreadMessages', acc.unreadCount));
-      if (acc.keysUnlocked) parts.push('decryption active');
       status.textContent = parts.join(' · ') || ProtonI18n.t('connected');
 
       info.appendChild(email);

@@ -39,6 +39,8 @@ test('LibreMail shell replaces appearance and account-alignment controls', () =>
   assert.match(runtimeText, /id="shell-menu"/);
   assert.match(runtimeText, /class="shell-menu-item"/);
   assert.match(runtimeText, /btn\.dataset\.label = title/);
+  assert.match(runtimeText, /--bg: #08111f/);
+  assert.ok(!runtimeText.includes('decryption active'));
   for (const removedControl of [
     'id="theme-select"', 'id="color-scheme"', 'id="custom-css"',
     'id="badge-color"', 'id="account-alignment-list"',
