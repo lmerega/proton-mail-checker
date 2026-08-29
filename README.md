@@ -11,8 +11,6 @@ you check and manage Proton Mail from the browser toolbar.
 > endorsed by or sponsored by Proton AG. Proton and Proton Mail are trademarks
 > of their respective owner.
 
-![LibreMail inbox](assets/libremail-inbox.png)
-
 ## Highlights
 
 - Multiple Proton Mail accounts in one dark, compact inbox.
@@ -54,6 +52,34 @@ are welcome.
 
 ## License and attribution
 
-This project is distributed under the MIT License. It is a modified fork of
-**Mail Checker for Proton Mail 1.13.3** by Bjoern Olausson. See [LICENSE](LICENSE)
-and [NOTICE.md](NOTICE.md).
+LibreMail is a modified fork of **Mail Checker for Proton Mail 1.13.3** by
+Bjoern Olausson. It is independent and is not affiliated with, endorsed by or
+sponsored by Proton AG. Proton and the related product names are trademarks of
+their respective owner.
+
+MIT License
+
+Copyright (c) 2025-2026 Bjoern Olausson
+
+Copyright (c) 2026 LibreMail contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party code includes OpenPGP.js (LGPL-3.0-or-later) and bcrypt.js
+(Apache-2.0); their upstream notices remain in the distributed source files.
