@@ -28,6 +28,7 @@
       <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="notifications-section" data-i18n="notifications">Alerts</button>
       <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="behavior-section" data-i18n="behavior">Automation</button>
       <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="data-section" data-i18n="data">Maintenance</button>
+      <button type="button" class="settings-tab" role="tab" aria-selected="false" data-target="about-section" data-i18n="aboutLibreMail">About</button>
     </nav>
 
     <details class="settings-section is-active" id="general-section" open>
@@ -593,6 +594,24 @@
         </div>
         <p class="option-hint" data-i18n="resetSettingsDesc">Resets all settings to their default values. Your accounts will not be affected.</p>
       </div>
+    </details>
+
+    <details class="settings-section about-section" id="about-section" open>
+      <summary data-i18n="aboutLibreMail">About</summary>
+      <div class="about-card">
+        <img src="../icons/icon-64.png" alt="" class="about-logo">
+        <div>
+          <h2>LibreMail for Proton</h2>
+          <p data-i18n="aboutLibreMailDesc">A free and open-source Chrome extension for checking and managing Proton Mail.</p>
+        </div>
+      </div>
+      <div class="about-links">
+        <a href="https://www.lucamerega.it/libremailforproton/" target="_blank" rel="noreferrer" data-i18n="officialWebsite">Official website</a>
+        <a href="https://github.com/lmerega/proton-mail-checker" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://buymeacoffee.com/lmerega" target="_blank" rel="noreferrer" data-i18n="supportLibreMail">Support LibreMail</a>
+        <a href="https://www.lucamerega.it/libremailforproton/privacy/" target="_blank" rel="noreferrer" data-i18n="privacyPolicy">Privacy policy</a>
+      </div>
+      <p class="option-hint" data-i18n="aboutIndependence">LibreMail is an independent community project and is not affiliated with or endorsed by Proton AG.</p>
     </details>
 
     <div class="status" id="status"></div>

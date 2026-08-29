@@ -4,11 +4,11 @@
 
 - Product name: **LibreMail for Proton**
 - Category: **Productivity**
-- Language: English as primary; add Italian as a localized listing
+- Language: English as primary; localize in Italian, German, French and Spanish
 - Pricing: Free
-- Official website (now): `https://github.com/lmerega/proton-mail-checker`
+- Official website: `https://www.lucamerega.it/libremailforproton/`
 - Support URL: `https://github.com/lmerega/proton-mail-checker/issues`
-- Privacy URL (now): `https://github.com/lmerega/proton-mail-checker/blob/main/docs/PRIVACY.md`
+- Privacy URL: `https://www.lucamerega.it/libremailforproton/privacy/`
 
 ## English
 

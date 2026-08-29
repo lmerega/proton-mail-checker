@@ -888,3 +888,53 @@ input.mono,
   cursor: not-allowed;
   filter: none;
 }
+
+.about-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.about-logo {
+  width: 64px;
+  height: 64px;
+}
+
+.about-card h2,
+.about-card p {
+  margin: 0;
+}
+
+.about-card p {
+  margin-top: 5px;
+  color: var(--text-secondary);
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.about-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--bg-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.about-links a:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+}

@@ -2,9 +2,9 @@
 
 ## Package
 
-- [ ] Upload `artifacts/libremail-for-proton-0.3.2-chrome.zip`.
+- [ ] Upload `artifacts/libremail-for-proton-1.0.0-chrome.zip`.
 - [ ] Confirm `manifest.json` is at the ZIP root.
-- [ ] Confirm the dashboard reads version `0.3.2`.
+- [ ] Confirm the dashboard reads version `1.0.0`.
 - [ ] Confirm no private test data, source maps, certificates or development
       artifacts are present.
 
@@ -17,7 +17,7 @@
 - [ ] Upload five screenshots from `assets/screenshots/` in numerical order.
 - [ ] Upload `assets/promo/small-promo-440x280.png`.
 - [ ] Optionally upload `assets/promo/marquee-1400x560.png`.
-- [ ] Official URL: public GitHub repository.
+- [ ] Official URL: `https://www.lucamerega.it/libremailforproton/`.
 - [ ] Support URL: GitHub Issues.
 
 ## Privacy practices

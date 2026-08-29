@@ -5,7 +5,7 @@ the first LibreMail for Proton submission.
 
 ## Upload material
 
-- Extension ZIP: `artifacts/libremail-for-proton-0.3.2-chrome.zip`
+- Extension ZIP: `artifacts/libremail-for-proton-1.0.0-chrome.zip`
 - Store icon: `icons/icon-128.png`
 - Screenshots: `store-listing/assets/screenshots/` (1280×800 PNG)
 - Required small promo: `store-listing/assets/promo/small-promo-440x280.png`

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 — 2026-08-29
+
+- Prepared the first Chrome Web Store release.
+- Added the official project website and an About section.
+- Kept every LibreMail feature free and open source.
+
 ## 0.3.2 — 2026-08-28
 
 - Introduced the LibreMail identity and original icon set.

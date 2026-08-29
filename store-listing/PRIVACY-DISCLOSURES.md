@@ -53,9 +53,6 @@ analytics or telemetry.
 
 ## Privacy policy URL
 
-Current public URL after repository publication:
+Public project policy:
 
-`https://github.com/lmerega/proton-mail-checker/blob/main/docs/PRIVACY.md`
-
-Keep this URL until a separate public privacy-policy page is deliberately
-published by the project owner.
+`https://www.lucamerega.it/libremailforproton/privacy/`
