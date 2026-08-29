@@ -11,7 +11,7 @@ you check and manage Proton Mail from the browser toolbar.
 > endorsed by or sponsored by Proton AG. Proton and Proton Mail are trademarks
 > of their respective owner.
 
-![LibreMail inbox](store-listing/assets/screenshots/01-dark-inbox.png)
+![LibreMail inbox](assets/libremail-inbox.png)
 
 ## Highlights
 
@@ -38,25 +38,10 @@ For an early test, use a dedicated Proton account that does not contain
 sensitive mail. Proton's private service interfaces can change independently
 of this project.
 
-## Build the Chrome Web Store package
-
-Requires Node.js 22 or newer and PowerShell:
-
-```powershell
-npm run check
-npm run package
-```
-
-The package is written to
-`artifacts/libremail-for-proton-<version>-chrome.zip`, with `manifest.json` at
-the ZIP root.
-
 ## Privacy and security
 
-- [Privacy policy](docs/PRIVACY.md)
+- [Privacy policy](PRIVACY.md)
 - [Security policy](SECURITY.md)
-- [Threat model](docs/THREAT_MODEL.md)
-- [Chrome permissions explained](store-listing/PERMISSIONS.md)
 
 Credentials, tokens and mailbox data are used only to provide the extension's
 mail features. The project has no analytics, advertising or telemetry backend.
@@ -65,7 +50,7 @@ See the privacy policy for the complete data-handling description.
 ## Project status
 
 LibreMail is under active development. Bug reports and focused pull requests
-are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing.
+are welcome.
 
 ## License and attribution
 
