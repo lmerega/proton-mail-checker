@@ -938,3 +938,15 @@ input.mono,
   border-color: var(--purple);
   color: var(--purple);
 }
+
+.about-links .coffee-link {
+  border-color: #ffdd00;
+  color: #191919;
+  background: #ffdd00;
+}
+
+.about-links .coffee-link:hover {
+  border-color: #f4c900;
+  color: #191919;
+  background: #f4c900;
+}
