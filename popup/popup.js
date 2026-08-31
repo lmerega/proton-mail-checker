@@ -3795,6 +3795,17 @@
     _accountDraftDebounce = setTimeout(_saveAccountDraft, 250);
   }
 
+  // Popup teardown can invalidate the extension context between pagehide and
+  // the storage call. Some browser implementations also return void rather
+  // than a Promise for callback-compatible storage methods. Draft persistence
+  // is best-effort, so neither case should surface as a popup error.
+  function _safeAccountDraftStorage(write) {
+    try {
+      const result = write();
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch (_) { /* popup/context is already closing */ }
+  }
+
   function _saveAccountDraft() {
     // Only persist while the user is in the Accounts state. Once they
     // navigate away (back to inbox, success, etc.) the draft is cleared.
@@ -3808,17 +3819,17 @@
     // ("typed user, popup closed, reopened to paste password").
     const u = loginUsername.value;
     if (!u) {
-      browser.storage.local.remove('popupAccountDraft').catch(() => {});
+      _safeAccountDraftStorage(() => browser.storage.local.remove('popupAccountDraft'));
       return;
     }
-    browser.storage.local.set({
+    _safeAccountDraftStorage(() => browser.storage.local.set({
       popupAccountDraft: { username: u, savedAt: Date.now() },
-    }).catch(() => {});
+    }));
   }
 
   function _clearAccountDraft() {
     clearTimeout(_accountDraftDebounce);
-    browser.storage.local.remove('popupAccountDraft').catch(() => {});
+    _safeAccountDraftStorage(() => browser.storage.local.remove('popupAccountDraft'));
   }
 
   async function _restoreAccountDraft() {
