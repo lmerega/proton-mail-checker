@@ -6,6 +6,7 @@
  * 2. Replaces the page with a minimal CAPTCHA container
  * 3. Iframes verify.proton.me/?methods=captcha&token=TOKEN (parent is account.proton.me)
  * 4. Captures the CAPTCHA solution and sends it to the background script
+ * 5. Completes TOTP in the same tab, or reuses it for the WebAuthn ceremony
  */
 (function () {
   const match = location.hash.match(/#ext-captcha=([^&]+)(?:&methods=(.+))?$/);
@@ -40,6 +41,17 @@
       #status { font-size: 13px; min-height: 20px; }
       .success { color: #28A745; }
       .error { color: #DC3545; }
+      .auth-step { width: 100%; max-width: 420px; padding: 28px; border-radius: 12px;
+                   background: #252047; display: flex; flex-direction: column; gap: 12px; }
+      .auth-step label { font-size: 14px; color: #d9d5ec; text-align: left; }
+      .auth-step input { width: 100%; padding: 13px 14px; border: 1px solid #625a86;
+                         border-radius: 8px; color: #fff; background: #17122f;
+                         font-size: 18px; letter-spacing: .18em; text-align: center; }
+      .auth-step button { width: 100%; padding: 12px 16px; border: 0; border-radius: 8px;
+                          color: #fff; background: #6d4aff; font-size: 14px;
+                          font-weight: 600; cursor: pointer; }
+      .auth-step button.secondary { background: #40395f; }
+      .auth-step button:disabled { opacity: .6; cursor: wait; }
     `;
     document.head.replaceChildren(style);
 
@@ -63,6 +75,108 @@
     container.appendChild(frameWrap);
     container.appendChild(statusP);
     document.body.replaceChildren(container);
+
+    const closeAndReopen = (delay = 1200) => {
+      setTimeout(
+        () => browser.runtime.sendMessage({ type: 'CLOSE_THIS_TAB', reopenPopup: true }),
+        delay
+      );
+    };
+
+    const continueWithSecurityKey = async () => {
+      try {
+        await browser.runtime.sendMessage({ type: 'SET_2FA_METHOD', method: 'fido2' });
+      } catch (_) { /* navigation still lets the FIDO page report the error */ }
+      // Change the query as well as the fragment: a fragment-only navigation
+      // would not reload the document, so the document_start FIDO2 content
+      // script would never get a chance to activate.
+      location.replace('https://account.proton.me/login?libremail=fido2#ext-fido2');
+    };
+
+    const showTwoFactorStep = (result) => {
+      if (result.twoFactorType === 'fido2') {
+        continueWithSecurityKey();
+        return;
+      }
+
+      iframe.remove();
+      frameWrap.replaceChildren();
+      frameWrap.className = 'auth-step';
+      desc.textContent = 'Enter the 6-digit code from your authenticator app.';
+      statusP.textContent = '';
+      statusP.className = '';
+
+      const label = document.createElement('label');
+      label.htmlFor = 'twofa-code';
+      label.textContent = 'Authentication code';
+      const code = document.createElement('input');
+      code.id = 'twofa-code';
+      code.type = 'text';
+      code.inputMode = 'numeric';
+      code.autocomplete = 'one-time-code';
+      code.maxLength = 6;
+      code.pattern = '[0-9]*';
+      code.placeholder = '000000';
+      const verify = document.createElement('button');
+      verify.type = 'button';
+      verify.textContent = 'Verify';
+
+      const submit = async () => {
+        const value = code.value.trim();
+        if (!/^\d{6}$/.test(value)) {
+          statusP.textContent = 'Enter a valid 6-digit code.';
+          statusP.className = 'error';
+          code.focus();
+          return;
+        }
+        verify.disabled = true;
+        code.disabled = true;
+        statusP.textContent = 'Verifying…';
+        statusP.className = '';
+        try {
+          await browser.runtime.sendMessage({ type: 'SET_2FA_METHOD', method: 'totp' });
+          const authResult = await browser.runtime.sendMessage({ type: 'SUBMIT_2FA', code: value });
+          if (authResult && authResult.success) {
+            statusP.textContent = 'Login successful! Returning to LibreMail…';
+            statusP.className = 'success';
+            closeAndReopen();
+            return;
+          }
+          if (authResult && authResult.needsMailboxPassword) {
+            statusP.textContent = 'Continue in the extension to enter your mailbox password.';
+            statusP.className = 'success';
+            closeAndReopen();
+            return;
+          }
+          throw new Error((authResult && authResult.error) || 'Authentication failed');
+        } catch (err) {
+          statusP.textContent = err.message || 'Authentication failed';
+          statusP.className = 'error';
+          code.value = '';
+          code.disabled = false;
+          verify.disabled = false;
+          code.focus();
+        }
+      };
+
+      verify.addEventListener('click', submit);
+      code.addEventListener('keydown', event => {
+        if (event.key === 'Enter') submit();
+      });
+      frameWrap.appendChild(label);
+      frameWrap.appendChild(code);
+      frameWrap.appendChild(verify);
+
+      if (result.twoFactorType === 'both') {
+        const securityKey = document.createElement('button');
+        securityKey.type = 'button';
+        securityKey.className = 'secondary';
+        securityKey.textContent = 'Use security key instead';
+        securityKey.addEventListener('click', continueWithSecurityKey);
+        frameWrap.appendChild(securityKey);
+      }
+      code.focus();
+    };
 
     // Listen for the CAPTCHA solution from the verify.proton.me iframe.
     //
@@ -104,22 +218,13 @@
           captchaToken: solutionToken,
         });
 
-        // The CAPTCHA tab's only job is to clear human verification; any
-        // further auth step (2FA, mailbox password) happens back in the
-        // popup. Close + reopen the popup so the user continues in-place
-        // and isn't left staring at a dead CAPTCHA page.
-        const closeAndReopen = () => {
-          setTimeout(
-            () => browser.runtime.sendMessage({ type: 'CLOSE_THIS_TAB', reopenPopup: true }),
-            1200
-          );
-        };
-
         if (result && result.success) {
           status.textContent = 'Login successful! Returning to extension...';
           status.className = 'success';
           closeAndReopen();
-        } else if (result && (result.needs2FA || result.needsMailboxPassword)) {
+        } else if (result && result.needs2FA) {
+          showTwoFactorStep(result);
+        } else if (result && result.needsMailboxPassword) {
           status.textContent = 'Continue in the extension popup...';
           status.className = 'success';
           closeAndReopen();

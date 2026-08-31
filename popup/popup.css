@@ -2569,13 +2569,24 @@ body[data-color-scheme="dark"] .dropdown-item:hover .dropdown-icon-wrap {
   cursor: not-allowed;
 }
 
-.account-remove {
+.account-logout {
   flex-shrink: 0;
-  color: var(--text-muted);
+  margin-top: 3px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--error) 55%, var(--border));
+  border-radius: 6px;
+  color: var(--error);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.account-remove:hover {
-  color: var(--error);
+.account-logout:hover {
+  color: #fff;
+  background: var(--error);
 }
 
 .accounts-add {
@@ -5012,4 +5023,3 @@ body[data-theme="brutalist"] { font-family: var(--font-head); }
 }
 .drive-share-seg-btn.active + .drive-share-seg-btn { border-left: 1px solid var(--purple); }
 .drive-share-select { width: 100%; }
-

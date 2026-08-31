@@ -89,8 +89,8 @@ body {
   width: 34px;
   min-width: 34px;
   padding: 0;
-  font-size: 20px;
-  line-height: 1;
+  align-items: center;
+  justify-content: center;
 }
 .shell-menu { position: relative; }
 .shell-menu > summary {

@@ -266,8 +266,9 @@
    *   2. 2FA required → stores _pendingLogin, returns { needs2FA, twoFactorType }
    *   3. CAPTCHA required (HTTP 9001) → stores _pendingLogin, returns { needsCaptcha }
    *
-   * On CAPTCHA, opens captcha/captcha.html which loads the hCaptcha iframe.
-   * The CAPTCHA_SOLVED message triggers a retry with the token.
+   * On CAPTCHA, account.proton.me hosts Proton's verification iframe. The
+   * CAPTCHA_SOLVED message retries login with the token; when 2FA follows,
+   * that same tab continues with TOTP or the Proton-origin WebAuthn ceremony.
    */
   /**
    * Common epilogue shared by every successful login variant (password, 2FA,
