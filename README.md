@@ -2,7 +2,7 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-lmerega-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/lmerega)
 
-[Official website](https://www.lucamerega.it/libremailforproton/) · [Privacy policy](https://www.lucamerega.it/libremailforproton/privacy/) · [Report an issue](https://github.com/lmerega/proton-mail-checker/issues)
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/libremail-for-proton/gchdlakigbokddaiabpcjdianapmodha) · [Official website](https://www.lucamerega.it/libremailforproton/) · [Privacy policy](https://www.lucamerega.it/libremailforproton/privacy/) · [Report an issue](https://github.com/lmerega/proton-mail-checker/issues)
 
 LibreMail is an unofficial, free and open-source Chrome extension that lets
 you check and manage Proton Mail from the browser toolbar.
@@ -25,7 +25,11 @@ All mail traffic goes directly between the extension and Proton services.
 LibreMail does not proxy or copy messages through a server operated by this
 project.
 
-## Install from source
+## Install
+
+Install LibreMail from its official [Chrome Web Store listing](https://chromewebstore.google.com/detail/libremail-for-proton/gchdlakigbokddaiabpcjdianapmodha).
+
+### Install from source
 
 1. Download or clone this repository.
 2. Open `chrome://extensions` in Chrome.
