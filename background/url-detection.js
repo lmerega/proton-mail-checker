@@ -98,6 +98,33 @@ const ProtonUrlDetection = (() => {
     return m ? parseInt(m[1], 10) : null;
   }
 
+  /** Wait until a probe tab has settled enough for Proton's session storage to
+   * be readable. The tab is created inactive and removed immediately after the
+   * check, so account verification does not leave extra tabs behind. */
+  async function _waitForTabReady(tabId) {
+    try {
+      const current = await browser.tabs.get(tabId);
+      if (current && current.status === 'complete') return current;
+    } catch (_) { return null; }
+
+    await new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        browser.tabs.onUpdated.removeListener(listener);
+        resolve();
+      };
+      const listener = (updatedId, changeInfo) => {
+        if (updatedId === tabId && changeInfo.status === 'complete') finish();
+      };
+      browser.tabs.onUpdated.addListener(listener);
+      setTimeout(finish, 15000);
+    });
+    try { return await browser.tabs.get(tabId); }
+    catch (_) { return null; }
+  }
+
   /**
    * Decide at most one slot per account from a raw ps-* session list.
    *
@@ -312,36 +339,60 @@ const ProtonUrlDetection = (() => {
     }
 
     let tabs = [];
+    let probeTabId = null;
     try { tabs = await browser.tabs.query({ url: '*://mail.proton.me/*' }); }
     catch (_) { /* handled as no live web session */ }
-    if (!tabs.length) return { status: 'web-login-required', slot: null };
 
-    let sessions = null;
-    for (const tab of tabs) {
-      if (tab.id == null) continue;
+    // LibreMail is specifically useful without a permanently open webmail
+    // tab. Create a short-lived inactive probe so an existing Proton Web login
+    // can still be discovered instead of sending the user to the chooser on
+    // every Compose click.
+    if (!tabs.length) {
       try {
-        const found = await ProtonScripting.executeInTab(tab.id, _readSessionsFromPage);
-        if (Array.isArray(found)) {
-          sessions = found;
-          break;
-        }
-      } catch (_) { /* try another Proton tab */ }
+        const probe = await browser.tabs.create({ url: 'https://mail.proton.me', active: false });
+        probeTabId = probe && probe.id;
+        const loaded = probeTabId != null ? await _waitForTabReady(probeTabId) : null;
+        if (loaded) tabs = [loaded];
+      } catch (_) { /* handled as no live web session */ }
     }
-    if (!sessions) return { status: 'web-login-required', slot: null };
 
-    const slots = [...new Set(sessions
-      .filter(s => s && s.userId === account.userId && Number.isInteger(s.localId))
-      .map(s => s.localId))].sort((a, b) => a - b);
-    if (!slots.length) return { status: 'web-login-required', slot: null };
+    try {
+      if (!tabs.length) return { status: 'web-login-required', slot: null };
 
-    // A visible /u/N/ tab proves which duplicate session slot is alive. If
-    // there is no such evidence, accept only a single unambiguous candidate.
-    const openSlots = tabs.map(t => _slotFromUrl(t.url)).filter(n => slots.includes(n));
-    const slot = openSlots.length ? openSlots[0] : (slots.length === 1 ? slots[0] : null);
-    if (slot === null) return { status: 'web-session-ambiguous', slot: null };
+      let sessions = null;
+      for (const tab of tabs) {
+        if (tab.id == null) continue;
+        try {
+          const found = await ProtonScripting.executeInTab(tab.id, _readSessionsFromPage);
+          if (Array.isArray(found)) {
+            sessions = found;
+            break;
+          }
+        } catch (_) { /* try another Proton tab */ }
+      }
+      if (!sessions) return { status: 'web-login-required', slot: null };
 
-    _updateSlotMapping(account.uid, slot, true);
-    return { status: 'matched', slot };
+      const slots = [...new Set(sessions
+        .filter(s => s && s.userId === account.userId && Number.isInteger(s.localId))
+        .map(s => s.localId))].sort((a, b) => a - b);
+      if (!slots.length) return { status: 'web-login-required', slot: null };
+
+      // Prefer a slot proven by an open tab. With only historical duplicate
+      // entries, prefer the last verified slot and finally a deterministic
+      // candidate. Every candidate came from a ps-* entry for this exact
+      // Proton UserID; an expired one can lead to login, never another sender.
+      const openSlots = tabs.map(t => _slotFromUrl(t.url)).filter(n => slots.includes(n));
+      const stored = account.uid && _accountUrlMap[account.uid];
+      const storedSlot = stored && typeof stored === 'object' ? stored.slot : stored;
+      const slot = openSlots[0] ?? (slots.includes(storedSlot) ? storedSlot : slots[0]);
+
+      _updateSlotMapping(account.uid, slot, true);
+      return { status: 'matched', slot };
+    } finally {
+      if (probeTabId != null) {
+        try { await browser.tabs.remove(probeTabId); } catch (_) { /* already gone */ }
+      }
+    }
   }
 
   async function resolveMailUrl(conversationId, accountId, messageId) {
