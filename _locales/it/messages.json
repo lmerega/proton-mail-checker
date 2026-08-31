@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "LibreMail per Proton"
+  },
+  "appShortName": {
+    "message": "LibreMail"
+  },
+  "appDescription": {
+    "message": "Estensione gratuita e open source non ufficiale per Proton Mail: notifiche, lettura dei messaggi e risposte."
+  }
+}

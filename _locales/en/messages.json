@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "LibreMail for Proton"
+  },
+  "appShortName": {
+    "message": "LibreMail"
+  },
+  "appDescription": {
+    "message": "Unofficial, free and open-source Proton Mail checker for Chrome. Get notifications, read messages and reply."
+  }
+}
