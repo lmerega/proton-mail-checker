@@ -3810,6 +3810,10 @@
     // Only persist while the user is in the Accounts state. Once they
     // navigate away (back to inbox, success, etc.) the draft is cleared.
     if (!_showingAccounts) return;
+    // During popup teardown Chrome can run a queued debounce/pagehide callback
+    // after the document controls have already disappeared. In that state
+    // there is no draft left to read and touching classList would throw.
+    if (!loginForm || !loginUsername) return;
     // Only save the basic login form (not 2FA / mailbox-pwd). Those
     // have their own pending state handled by the background.
     if (loginForm.classList.contains('hidden')) return;
