@@ -29,6 +29,15 @@ const ProtonUrlDetection = (() => {
   // official "Add Proton Account" path, which is what multi-account pairing
   // needs. A plain /login can immediately reuse the last active account.
   const WEB_LOGIN_URL = 'https://account.proton.me/switch';
+
+  /** Start Proton Mail with an account hint. Proton's own web bootstrap passes
+   * this email through its SSO fork and auto-picks the matching persisted web
+   * session. This is especially important when no Mail tab is already open:
+   * opening the bare app URL makes Proton show its multi-account chooser. */
+  function _getAccountHintUrl(account) {
+    if (!account || !account.email) return WEB_LOGIN_URL;
+    return 'https://mail.proton.me/inbox?email=' + encodeURIComponent(account.email);
+  }
   // Shared state: persisted to browser.storage.local
   let _accountUrlMap = {};  // { uid: { slot, detectedAt } }
   let _manualUrlMap = {};   // { accountId: slotNumber }
@@ -101,10 +110,13 @@ const ProtonUrlDetection = (() => {
   /** Wait until a probe tab has settled enough for Proton's session storage to
    * be readable. The tab is created inactive and removed immediately after the
    * check, so account verification does not leave extra tabs behind. */
-  async function _waitForTabReady(tabId) {
+  async function _waitForTabReady(tabId, isReady) {
+    const ready = typeof isReady === 'function'
+      ? isReady
+      : tab => tab && tab.status === 'complete';
     try {
       const current = await browser.tabs.get(tabId);
-      if (current && current.status === 'complete') return current;
+      if (ready(current)) return current;
     } catch (_) { return null; }
 
     await new Promise(resolve => {
@@ -115,8 +127,12 @@ const ProtonUrlDetection = (() => {
         browser.tabs.onUpdated.removeListener(listener);
         resolve();
       };
-      const listener = (updatedId, changeInfo) => {
-        if (updatedId === tabId && changeInfo.status === 'complete') finish();
+      const listener = async (updatedId) => {
+        if (updatedId !== tabId) return;
+        try {
+          const current = await browser.tabs.get(tabId);
+          if (ready(current)) finish();
+        } catch (_) { finish(); }
       };
       browser.tabs.onUpdated.addListener(listener);
       setTimeout(finish, 15000);
@@ -343,45 +359,54 @@ const ProtonUrlDetection = (() => {
     try { tabs = await browser.tabs.query({ url: '*://mail.proton.me/*' }); }
     catch (_) { /* handled as no live web session */ }
 
-    // LibreMail is specifically useful without a permanently open webmail
-    // tab. Create a short-lived inactive probe so an existing Proton Web login
-    // can still be discovered instead of sending the user to the chooser on
-    // every Compose click.
-    if (!tabs.length) {
-      try {
-        const probe = await browser.tabs.create({ url: 'https://mail.proton.me', active: false });
-        probeTabId = probe && probe.id;
-        const loaded = probeTabId != null ? await _waitForTabReady(probeTabId) : null;
-        if (loaded) tabs = [loaded];
-      } catch (_) { /* handled as no live web session */ }
-    }
-
     try {
-      if (!tabs.length) return { status: 'web-login-required', slot: null };
-
-      let sessions = null;
-      for (const tab of tabs) {
-        if (tab.id == null) continue;
+      const observedTabs = [];
+      const sessions = [];
+      const scan = async (tab) => {
+        if (!tab || tab.id == null) return;
         try {
           const found = await ProtonScripting.executeInTab(tab.id, _readSessionsFromPage);
-          if (Array.isArray(found)) {
-            sessions = found;
-            break;
-          }
-        } catch (_) { /* try another Proton tab */ }
-      }
-      if (!sessions) return { status: 'web-login-required', slot: null };
+          if (!Array.isArray(found)) return;
+          observedTabs.push(tab);
+          sessions.push(...found);
+        } catch (_) { /* try another Proton page */ }
+      };
 
-      const slots = [...new Set(sessions
+      for (const tab of tabs) await scan(tab);
+
+      let slots = [...new Set(sessions
         .filter(s => s && s.userId === account.userId && Number.isInteger(s.localId))
         .map(s => s.localId))].sort((a, b) => a - b);
+
+      // No open tab proved this account. Probe the account-specific mail URL
+      // even if another account has a Mail tab open. If Proton stops on its
+      // account page, that origin also holds the ps-* session list, so the
+      // chooser can be resolved invisibly and the temporary tab removed.
+      if (!slots.length) {
+        try {
+          const probe = await browser.tabs.create({ url: _getAccountHintUrl(account), active: false });
+          probeTabId = probe && probe.id;
+          const loaded = probeTabId != null
+            ? await _waitForTabReady(probeTabId,
+              tab => tab && tab.status === 'complete' && (
+                _slotFromUrl(tab.url) !== null ||
+                /^https:\/\/account\.proton\.me\//.test(tab.url || '')
+              ))
+            : null;
+          await scan(loaded);
+          slots = [...new Set(sessions
+            .filter(s => s && s.userId === account.userId && Number.isInteger(s.localId))
+            .map(s => s.localId))].sort((a, b) => a - b);
+        } catch (_) { /* handled as no matching web session */ }
+      }
+
       if (!slots.length) return { status: 'web-login-required', slot: null };
 
       // Prefer a slot proven by an open tab. With only historical duplicate
       // entries, prefer the last verified slot and finally a deterministic
       // candidate. Every candidate came from a ps-* entry for this exact
       // Proton UserID; an expired one can lead to login, never another sender.
-      const openSlots = tabs.map(t => _slotFromUrl(t.url)).filter(n => slots.includes(n));
+      const openSlots = observedTabs.map(t => _slotFromUrl(t.url)).filter(n => slots.includes(n));
       const stored = account.uid && _accountUrlMap[account.uid];
       const storedSlot = stored && typeof stored === 'object' ? stored.slot : stored;
       const slot = openSlots[0] ?? (slots.includes(storedSlot) ? storedSlot : slots[0]);
@@ -398,7 +423,8 @@ const ProtonUrlDetection = (() => {
   async function resolveMailUrl(conversationId, accountId, messageId) {
     const resolved = await _resolveLiveWebSlot(accountId);
     if (resolved.status !== 'matched') {
-      return { ...resolved, url: null, loginUrl: WEB_LOGIN_URL };
+      const account = _findAccountBy(a => a.id === accountId);
+      return { ...resolved, url: null, loginUrl: _getAccountHintUrl(account) };
     }
     const n = resolved.slot;
     const base = `https://mail.proton.me/u/${n}/inbox`;
@@ -418,7 +444,8 @@ const ProtonUrlDetection = (() => {
   async function resolveComposeUrl(accountId) {
     const resolved = await _resolveLiveWebSlot(accountId);
     if (resolved.status !== 'matched') {
-      return { ...resolved, url: null, loginUrl: WEB_LOGIN_URL };
+      const account = _findAccountBy(a => a.id === accountId);
+      return { ...resolved, url: null, loginUrl: _getAccountHintUrl(account) };
     }
     return {
       status: 'matched', slot: resolved.slot,
@@ -431,8 +458,10 @@ const ProtonUrlDetection = (() => {
   async function ensureWebSession(accountId) {
     const resolved = await _resolveLiveWebSlot(accountId);
     if (resolved.status === 'matched') return resolved;
-    await browser.tabs.create({ url: WEB_LOGIN_URL, active: true });
-    return { ...resolved, loginOpened: true, loginUrl: WEB_LOGIN_URL };
+    const account = _findAccountBy(a => a.id === accountId);
+    const loginUrl = _getAccountHintUrl(account);
+    await browser.tabs.create({ url: loginUrl, active: true });
+    return { ...resolved, loginOpened: true, loginUrl };
   }
 
   /** Get the full account-to-URL mapping state for the options UI. */

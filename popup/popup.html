@@ -34,6 +34,7 @@
     </div>
     <div class="header-right">
       <button id="btn-refresh" class="header-command" data-i18n="refresh" data-i18n-title="refresh" title="Refresh">Check now</button>
+      <button id="btn-add-account" class="header-command header-add-account" data-i18n-title="addAccount" title="Add account" aria-label="Add account"><span aria-hidden="true">+</span></button>
       <details id="shell-menu" class="shell-menu">
         <summary>Menu</summary>
         <div class="shell-menu-panel">
@@ -81,6 +82,7 @@
           <p class="twofa-prompt" data-i18n="twoFactorPrompt">Enter the 6-digit code from your authenticator app</p>
           <input type="text" id="twofa-code" class="login-input" data-i18n-placeholder="sixDigitCode" placeholder="6-digit code" autocomplete="one-time-code" maxlength="6" inputmode="numeric" pattern="[0-9]*">
           <button id="btn-twofa-submit" class="btn-primary btn-full" data-i18n="verify">Verify</button>
+          <button id="btn-twofa-use-fido2" class="btn-secondary btn-full hidden" data-i18n="useSecurityKey">Use security key</button>
           <button id="btn-twofa-cancel" class="btn-secondary btn-full" data-i18n="cancel">Cancel</button>
         </div>
         <div id="twofa-choice" class="login-fields hidden">

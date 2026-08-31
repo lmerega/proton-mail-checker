@@ -85,6 +85,13 @@ body {
 }
 .header-command:hover,
 .shell-menu > summary:hover { color: #fff; border-color: #315fdb; background: #315fdb; }
+.header-add-account {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
 .shell-menu { position: relative; }
 .shell-menu > summary {
   display: flex;

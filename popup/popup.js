@@ -27,6 +27,7 @@
   const twofaForm = document.getElementById('twofa-form');
   const twofaCode = document.getElementById('twofa-code');
   const btnTwofaSubmit = document.getElementById('btn-twofa-submit');
+  const btnTwofaUseFido2 = document.getElementById('btn-twofa-use-fido2');
   const btnTwofaCancel = document.getElementById('btn-twofa-cancel');
   const twofaChoice = document.getElementById('twofa-choice');
   const btnTwofaTotp = document.getElementById('btn-twofa-totp');
@@ -82,6 +83,7 @@
   const btnDnd = document.getElementById('btn-dnd');
   const btnAccount = document.getElementById('btn-account');
   const btnRefresh = document.getElementById('btn-refresh');
+  const btnAddAccount = document.getElementById('btn-add-account');
   const btnSettings = document.getElementById('btn-settings');
   const btnPopout = document.getElementById('btn-popout');
   const btnRetry = document.getElementById('btn-retry');
@@ -206,6 +208,7 @@
     if (typeof ProtonI18n !== 'undefined') {
       ProtonI18n.setLanguage(_settings.language || 'en');
       ProtonI18n.applyTranslations();
+      btnAddAccount.setAttribute('aria-label', ProtonI18n.t('addAccount'));
     }
     _applyFormatSettings();
   }
@@ -806,10 +809,11 @@
     mailboxPwdInput.focus();
   }
 
-  function show2FAForm() {
+  function show2FAForm(allowSecurityKey = false) {
     loginForm.classList.add('hidden');
     _hideAll2FAForms();
     twofaForm.classList.remove('hidden');
+    btnTwofaUseFido2.classList.toggle('hidden', !allowSecurityKey);
     loginError.classList.add('hidden');
     twofaCode.value = '';
     twofaCode.focus();
@@ -852,7 +856,10 @@
         if (result.twoFactorType === 'fido2') {
           openFIDO2Tab();
         } else if (result.twoFactorType === 'both') {
-          show2FAChoice();
+          // TOTP is the only second factor that can complete inside a browser
+          // action popup. Ask for it immediately and keep the security key as
+          // an explicit alternative (WebAuthn must run on Proton's origin).
+          show2FAForm(true);
         } else {
           show2FAForm();
         }
@@ -1045,6 +1052,10 @@
   btnTwofaSubmit.addEventListener('click', handle2FASubmit);
   twofaCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') handle2FASubmit(); });
   btnTwofaCancel.addEventListener('click', () => { _cancelPendingAuthAndReturn(); });
+  btnTwofaUseFido2.addEventListener('click', () => {
+    browser.runtime.sendMessage({ type: 'SET_2FA_METHOD', method: 'fido2' });
+    openFIDO2Tab();
+  });
   btnTwofaTotp.addEventListener('click', () => {
     browser.runtime.sendMessage({ type: 'SET_2FA_METHOD', method: 'totp' });
     show2FAForm();
@@ -1163,6 +1174,16 @@
       if (!await closePreview()) return;
       showAccountsView();
     }
+  });
+
+  btnAddAccount.addEventListener('click', async () => {
+    if (_showingAccounts) {
+      showLoginForm();
+      loginUsername.focus();
+      return;
+    }
+    if (!await closePreview()) return;
+    showAccountsView();
   });
 
 
@@ -6177,7 +6198,7 @@
       if (res.twoFactorType === 'fido2') {
         showFIDO2Info();
       } else if (res.twoFactorType === 'both') {
-        show2FAChoice();
+        show2FAForm(true);
       } else {
         show2FAForm();
       }
