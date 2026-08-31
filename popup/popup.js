@@ -87,7 +87,6 @@
   const btnSettings = document.getElementById('btn-settings');
   const btnPopout = document.getElementById('btn-popout');
   const btnRetry = document.getElementById('btn-retry');
-  const btnOpen = document.getElementById('btn-open');
   const btnCollapseAll = document.getElementById('btn-collapse-all');
   const shellMenu = document.getElementById('shell-menu');
 
@@ -6077,11 +6076,6 @@
   });
 
   btnRetry.addEventListener('click', handleRefresh);
-
-  btnOpen.addEventListener('click', () => {
-    browser.tabs.create({ url: 'https://mail.proton.me' });
-    window.close();
-  });
 
   // --- Keyboard Shortcuts ---
 
