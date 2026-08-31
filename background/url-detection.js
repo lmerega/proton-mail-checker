@@ -25,6 +25,10 @@
  */
 
 const ProtonUrlDetection = (() => {
+  // Proton's account chooser exposes both existing web sessions and the
+  // official "Add Proton Account" path, which is what multi-account pairing
+  // needs. A plain /login can immediately reuse the last active account.
+  const WEB_LOGIN_URL = 'https://account.proton.me/switch';
   // Shared state: persisted to browser.storage.local
   let _accountUrlMap = {};  // { uid: { slot, detectedAt } }
   let _manualUrlMap = {};   // { accountId: slotNumber }
@@ -296,6 +300,90 @@ const ProtonUrlDetection = (() => {
     return idx >= 0 ? idx : 0;
   }
 
+  /**
+   * Resolve an extension account against the browser's CURRENT Proton Web
+   * sessions. Unlike _getAccountIndex(), this deliberately has no positional
+   * fallback: an unverified guess can open the composer as the wrong sender.
+   */
+  async function _resolveLiveWebSlot(accountId) {
+    const account = _getAccounts().find(a => a.id === accountId);
+    if (!account || !account.userId) {
+      return { status: 'account-unavailable', slot: null };
+    }
+
+    let tabs = [];
+    try { tabs = await browser.tabs.query({ url: '*://mail.proton.me/*' }); }
+    catch (_) { /* handled as no live web session */ }
+    if (!tabs.length) return { status: 'web-login-required', slot: null };
+
+    let sessions = null;
+    for (const tab of tabs) {
+      if (tab.id == null) continue;
+      try {
+        const found = await ProtonScripting.executeInTab(tab.id, _readSessionsFromPage);
+        if (Array.isArray(found)) {
+          sessions = found;
+          break;
+        }
+      } catch (_) { /* try another Proton tab */ }
+    }
+    if (!sessions) return { status: 'web-login-required', slot: null };
+
+    const slots = [...new Set(sessions
+      .filter(s => s && s.userId === account.userId && Number.isInteger(s.localId))
+      .map(s => s.localId))].sort((a, b) => a - b);
+    if (!slots.length) return { status: 'web-login-required', slot: null };
+
+    // A visible /u/N/ tab proves which duplicate session slot is alive. If
+    // there is no such evidence, accept only a single unambiguous candidate.
+    const openSlots = tabs.map(t => _slotFromUrl(t.url)).filter(n => slots.includes(n));
+    const slot = openSlots.length ? openSlots[0] : (slots.length === 1 ? slots[0] : null);
+    if (slot === null) return { status: 'web-session-ambiguous', slot: null };
+
+    _updateSlotMapping(account.uid, slot, true);
+    return { status: 'matched', slot };
+  }
+
+  async function resolveMailUrl(conversationId, accountId, messageId) {
+    const resolved = await _resolveLiveWebSlot(accountId);
+    if (resolved.status !== 'matched') {
+      return { ...resolved, url: null, loginUrl: WEB_LOGIN_URL };
+    }
+    const n = resolved.slot;
+    const base = `https://mail.proton.me/u/${n}/inbox`;
+    const account = _findAccountBy(a => a.id === accountId);
+    const viewMode = account
+      ? (typeof account.webViewMode === 'number' ? account.webViewMode : account.viewMode)
+      : null;
+    const singleMode = viewMode === 1;
+    let url = base;
+    if (!singleMode && conversationId) {
+      url = messageId ? `${base}/${conversationId}/${messageId}` : `${base}/${conversationId}`;
+    } else if (messageId) url = `${base}/${messageId}`;
+    else if (conversationId) url = `${base}/${conversationId}`;
+    return { status: 'matched', slot: n, url, loginUrl: null };
+  }
+
+  async function resolveComposeUrl(accountId) {
+    const resolved = await _resolveLiveWebSlot(accountId);
+    if (resolved.status !== 'matched') {
+      return { ...resolved, url: null, loginUrl: WEB_LOGIN_URL };
+    }
+    return {
+      status: 'matched', slot: resolved.slot,
+      url: `https://mail.proton.me/u/${resolved.slot}/inbox#mailto=mailto:`,
+      loginUrl: null,
+    };
+  }
+
+  /** After an extension sign-in, require a matching Proton Web session too. */
+  async function ensureWebSession(accountId) {
+    const resolved = await _resolveLiveWebSlot(accountId);
+    if (resolved.status === 'matched') return resolved;
+    await browser.tabs.create({ url: WEB_LOGIN_URL, active: true });
+    return { ...resolved, loginOpened: true, loginUrl: WEB_LOGIN_URL };
+  }
+
   /** Get the full account-to-URL mapping state for the options UI. */
   function getAccountMapping() {
     const accounts = _getAccounts();
@@ -367,5 +455,8 @@ const ProtonUrlDetection = (() => {
     setAccountMapping,
     getMailUrl,
     getComposeUrl,
+    resolveMailUrl,
+    resolveComposeUrl,
+    ensureWebSession,
   };
 })();

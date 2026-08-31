@@ -25,19 +25,22 @@ const PopupCalendarAdd = (() => {
   // path layout `/u/<slot>/day/<year>/<month>/<day>` is the same one
   // Proton's WebUI uses internally. See WebClients/applications/
   // calendar/src/app/containers/calendar/getUrlHelper.ts. If we
-  // don't have a slot mapping or the event has no dtstart, fall back
-  // to the slot-less calendar root.
+  // don't have a verified live slot, return Proton's login page rather than
+  // risk opening the calendar under a different account.
   async function _getCalendarUrl(accountId, dtstart) {
-    let slotSegment = '';
+    let slotSegment = null;
     try {
-      const mailUrl = await browser.runtime.sendMessage({
-        type: 'GET_MAIL_URL', accountId,
+      const result = await browser.runtime.sendMessage({
+        type: 'RESOLVE_MAIL_URL', accountId,
       });
+      if (result && !result.url) return result.loginUrl || 'https://account.proton.me/switch';
+      const mailUrl = result && result.url;
       if (typeof mailUrl === 'string') {
         const m = mailUrl.match(/^https?:\/\/mail\.proton\.me\/(u\/\d+\/)?/);
         if (m && m[1]) slotSegment = m[1];
       }
-    } catch (_) { /* fall through */ }
+    } catch (_) { return 'https://account.proton.me/switch'; }
+    if (!slotSegment) return 'https://account.proton.me/switch';
 
     let dateSegment = '';
     if (dtstart instanceof Date && !isNaN(dtstart.getTime())) {

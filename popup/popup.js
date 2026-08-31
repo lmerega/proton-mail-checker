@@ -363,6 +363,26 @@
     }
   }
 
+  /** Open a Proton Web action only after the background has matched the
+   * selected LibreMail account to a live /u/N/ web session. If no safe match
+   * exists, open Proton's login page instead of guessing another account. */
+  async function _openVerifiedProtonWeb(message) {
+    try {
+      const result = await browser.runtime.sendMessage(message);
+      const url = result && (result.url || result.loginUrl);
+      if (!url) {
+        showToast((result && result.error) || ProtonI18n.t('webAccountUnavailable'));
+        return false;
+      }
+      await browser.tabs.create({ url });
+      window.close();
+      return !!result.url;
+    } catch (err) {
+      showToast(ProtonI18n.t('webAccountUnavailable'));
+      return false;
+    }
+  }
+
   /**
    * How long a toast stays up, scaled to how much there is to read.
    *
@@ -2264,8 +2284,7 @@
     subjectLink.textContent = msg.Subject || ProtonI18n.t('noSubject');
     subjectLink.title = ProtonI18n.t('openInProtonMail');
     subjectLink.addEventListener('click', () => {
-      browser.runtime.sendMessage({ type: 'GET_MAIL_URL', conversationId: msg.ConversationID, messageId: msg.ID, accountId: msg._accountId })
-        .then(mailUrl => { if (mailUrl) { browser.tabs.create({ url: mailUrl }); window.close(); } });
+      _openVerifiedProtonWeb({ type: 'RESOLVE_MAIL_URL', conversationId: msg.ConversationID, messageId: msg.ID, accountId: msg._accountId });
     });
     previewSubject.appendChild(subjectLink);
 
@@ -4216,14 +4235,11 @@
 
   btnPreviewOpen.addEventListener('click', () => {
     if (_selectedMsg) {
-      browser.runtime.sendMessage({
-        type: 'GET_MAIL_URL',
+      _openVerifiedProtonWeb({
+        type: 'RESOLVE_MAIL_URL',
         conversationId: _selectedMsg.ConversationID,
         messageId: _selectedMsg.ID,
         accountId: _selectedMsg._accountId,
-      }).then(url => {
-        browser.tabs.create({ url });
-        window.close();
       });
     }
   });
@@ -5265,10 +5281,7 @@
       headerLeft.textContent = displayLabel;
       headerLeft.title = ProtonI18n.t('openAccountInbox', email);
       headerLeft.addEventListener('click', () => {
-        browser.runtime.sendMessage({ type: 'GET_MAIL_URL', accountId }).then(url => {
-          browser.tabs.create({ url });
-          window.close();
-        });
+        _openVerifiedProtonWeb({ type: 'RESOLVE_MAIL_URL', accountId });
       });
       header.appendChild(headerLeft);
 
@@ -5299,10 +5312,7 @@
           if (_settings.composeMode === 'popup') {
             openCompose(accountId);
           } else {
-            browser.runtime.sendMessage({ type: 'GET_COMPOSE_URL', accountId }).then(url => {
-              browser.tabs.create({ url });
-              window.close();
-            });
+            _openVerifiedProtonWeb({ type: 'RESOLVE_COMPOSE_URL', accountId });
           }
         });
         headerRight.appendChild(composeBtn);
@@ -5673,8 +5683,7 @@
       { key: 'openWeb', cls: 'action-open-web', title: ProtonI18n.t('openInProtonMail'), icon: ICONS.openWeb,
         handler: (e) => {
           e.stopPropagation();
-          browser.runtime.sendMessage({ type: 'GET_MAIL_URL', conversationId: msg.ConversationID, messageId: msg.ID, accountId })
-            .then(mailUrl => { browser.tabs.create({ url: mailUrl }); window.close(); });
+          _openVerifiedProtonWeb({ type: 'RESOLVE_MAIL_URL', conversationId: msg.ConversationID, messageId: msg.ID, accountId });
         }},
       { key: 'star', cls: isStarred ? 'action-star starred' : 'action-star', title: isStarred ? ProtonI18n.t('unstar') : ProtonI18n.t('star'),
         icon: isStarred ? ICONS.starFilled : ICONS.star,

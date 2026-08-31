@@ -489,11 +489,14 @@ const PopupCalendar = (() => {
       openBtn.addEventListener('click', () => {
         const sel = getSelectedMsg();
         browser.runtime.sendMessage({
-          type: 'GET_MAIL_URL',
+          type: 'RESOLVE_MAIL_URL',
           conversationId: sel.ConversationID,
           messageId: sel.ID,
           accountId: sel._accountId,
-        }).then(url => { if (url) { browser.tabs.create({ url }); window.close(); } });
+        }).then(result => {
+          const url = result && (result.url || result.loginUrl);
+          if (url) { browser.tabs.create({ url }); window.close(); }
+        });
       });
 
       containerEl.append(header, details, actions);

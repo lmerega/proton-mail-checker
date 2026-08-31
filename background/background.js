@@ -274,11 +274,16 @@
    * FIDO2, two-password): clear the pending-login CSP state and the popup's
    * saved login draft, then do an initial poll and start the poller.
    */
-  async function _finishLoginFlow() {
+  async function _finishLoginFlow(accountId) {
     _setPendingLogin(null);
     _clearPopupAccountDraft();
     await ProtonPoller.initialLoad();
     await ProtonPoller.start();
+    // Extension API sessions and Proton Web sessions are independent. Require
+    // the matching web login now so later web actions cannot silently use the
+    // last account that happened to be active in the browser.
+    try { await ProtonAccounts.ensureWebSession(accountId); }
+    catch (err) { console.warn('[LibreMail] Could not verify Proton Web session:', err.message); }
   }
 
   async function _tryLogin(username, password, captchaToken) {
@@ -300,7 +305,7 @@
       }
 
       // Success: result is an account ID string
-      await _finishLoginFlow();
+      await _finishLoginFlow(result);
       return { success: true, accountId: result };
     } catch (err) {
       // Human verification required (Proton error code 9001)
@@ -487,7 +492,7 @@
                 sendResponse({ needsMailboxPassword: true });
                 return;
               }
-              await _finishLoginFlow();
+              await _finishLoginFlow(result);
               sendResponse({ success: true, accountId: result });
             } catch (err) {
               console.error('[LibreMail] FIDO2 auth failed:', err.message);
@@ -507,7 +512,7 @@
                 sendResponse({ needsMailboxPassword: true });
                 return;
               }
-              await _finishLoginFlow();
+              await _finishLoginFlow(result);
               sendResponse({ success: true, accountId: result });
             } catch (err) {
               console.error('[LibreMail] 2FA failed:', err.message);
@@ -523,7 +528,7 @@
           (async () => {
             try {
               const accountId = await ProtonAccounts.submitMailboxPassword(message.password);
-              await _finishLoginFlow();
+              await _finishLoginFlow(accountId);
               sendResponse({ success: true, accountId });
             } catch (err) {
               console.error('[LibreMail] Mailbox password auth failed:', err.message);
@@ -616,6 +621,19 @@
       case 'GET_COMPOSE_URL':
         sendResponse(ProtonAccounts.getComposeUrl(message.accountId));
         return false;
+
+      case 'RESOLVE_MAIL_URL':
+        ProtonAccounts.resolveMailUrl(
+          message.conversationId, message.accountId, message.messageId)
+          .then(sendResponse)
+          .catch(err => sendResponse({ status: 'error', error: err.message }));
+        return true;
+
+      case 'RESOLVE_COMPOSE_URL':
+        ProtonAccounts.resolveComposeUrl(message.accountId)
+          .then(sendResponse)
+          .catch(err => sendResponse({ status: 'error', error: err.message }));
+        return true;
 
       case 'GET_ACCOUNT_MAPPING':
         sendResponse(ProtonAccounts.getAccountMapping());
