@@ -11,6 +11,11 @@ const ProtonAccounts = (() => {
 
   // In-memory account state
   let _accounts = [];
+  // Account identities restored from export/sync that have not been signed in
+  // on this browser yet. They intentionally live outside `_accounts`: no token,
+  // key or Proton API operation may ever be associated with these placeholders.
+  let _pendingAccountSettings = {};
+  const PENDING_ACCOUNTS_KEY = 'pendingAccountSettings';
 
   // --- Persistence ---
 
@@ -247,8 +252,18 @@ const ProtonAccounts = (() => {
    *  network call, so the background can serve the cached email list to the popup
    *  the instant this resolves (the slow phase runs afterwards). */
   async function initFast() {
-    const stored = await browser.storage.local.get('protonAccounts');
+    const stored = await browser.storage.local.get(['protonAccounts', PENDING_ACCOUNTS_KEY]);
     const data = stored.protonAccounts || [];
+    const storedPending = stored[PENDING_ACCOUNTS_KEY] &&
+      typeof stored[PENDING_ACCOUNTS_KEY] === 'object' &&
+      !Array.isArray(stored[PENDING_ACCOUNTS_KEY])
+      ? stored[PENDING_ACCOUNTS_KEY] : {};
+    _pendingAccountSettings = {};
+    for (const [email, settings] of Object.entries(storedPending)) {
+      if (email.includes('@') && email.length <= 320) {
+        _pendingAccountSettings[email] = _cleanImportedAccountSettings(settings);
+      }
+    }
 
     // Decrypt sensitive fields (or load plaintext for legacy data)
     let needsMigration = false;
@@ -279,6 +294,22 @@ const ProtonAccounts = (() => {
       lastCheckTime: null,
       consecutiveErrors: 0,
     }));
+
+    // A completed local sign-in always wins over an older imported placeholder.
+    // This also cleans up data left by a service-worker shutdown during login.
+    let pendingChanged = false;
+    for (const account of _accounts) {
+      const key = _findPendingEmail(account.email) || _findPendingEmail(account.username);
+      if (key) {
+        _applyImportedAccountSettings(account, _pendingAccountSettings[key]);
+        delete _pendingAccountSettings[key];
+        pendingChanged = true;
+      }
+    }
+    if (pendingChanged) {
+      await _save();
+      await _savePendingAccountSettings();
+    }
 
     // Restore the in-memory poll state (messages, counts, lastEventId)
     // from the last session-storage snapshot. On Firefox MV3 event pages
@@ -596,7 +627,7 @@ const ProtonAccounts = (() => {
 
   /** Get public account info for UI display. */
   function getAccounts() {
-    return _accounts.map(a => ({
+    const connected = _accounts.map(a => ({
       id: a.id,
       username: a.username,
       email: a.email,
@@ -613,6 +644,25 @@ const ProtonAccounts = (() => {
       monitoredFolders: a.monitoredFolders || [],
       monitoredLabels: a.monitoredLabels || [],
     }));
+    const pending = Object.entries(_pendingAccountSettings).map(([email, settings]) => ({
+      id: 'pending:' + encodeURIComponent(email),
+      username: email,
+      email,
+      unreadCount: 0,
+      keysUnlocked: false,
+      keysUnlocking: false,
+      authError: null,
+      lastCheckTime: null,
+      label: settings.label || '',
+      initials: settings.initials || '',
+      color: settings.color || '',
+      notificationsEnabled: settings.notificationsEnabled !== false,
+      folderMode: settings.folderMode || 'inbox',
+      monitoredFolders: settings.monitoredFolders || [],
+      monitoredLabels: settings.monitoredLabels || [],
+      pendingConnection: true,
+    }));
+    return connected.concat(pending);
   }
 
   /** Get full internal account object. */
@@ -732,7 +782,9 @@ const ProtonAccounts = (() => {
       // re-rotating a brand-new login token.
       account.sessionCreatedAt = Date.now();
       account.lastRefreshAt = Date.now();
+      const consumedPending = _consumePendingAccountSettings(account, matchUser, initialEmail);
       await _save();
+      if (consumedPending) await _savePendingAccountSettings();
       await unlockKeys(account.id);
       debugLog('[ProtonAccounts] Re-authenticated existing account' +
         (reauthLabel ? ' (' + reauthLabel + ')' : '') + ' by ' + foundBy + ':', account.email);
@@ -810,8 +862,10 @@ const ProtonAccounts = (() => {
       account.color = _pickDistinctAccountColor();
     }
 
+    const consumedPending = _consumePendingAccountSettings(account, matchUser, initialEmail);
     _accounts.push(account);
     await _save();
+    if (consumedPending) await _savePendingAccountSettings();
 
     try {
       await unlockKeys(account.id);
@@ -1023,12 +1077,69 @@ const ProtonAccounts = (() => {
     await _save();
   }
 
+  function _normalizeAccountEmail(value) {
+    return String(value || '').trim().toLowerCase();
+  }
+
+  function _findPendingEmail(value) {
+    const wanted = _normalizeAccountEmail(value);
+    if (!wanted) return null;
+    return Object.keys(_pendingAccountSettings).find(
+      email => _normalizeAccountEmail(email) === wanted) || null;
+  }
+
+  function _cleanImportedAccountSettings(settings) {
+    const source = settings && typeof settings === 'object' ? settings : {};
+    return {
+      label: typeof source.label === 'string' ? source.label.slice(0, 120) : '',
+      initials: typeof source.initials === 'string' ? source.initials.slice(0, 2) : '',
+      color: typeof source.color === 'string' ? source.color.slice(0, 32) : '',
+      notificationsEnabled: source.notificationsEnabled !== false,
+      folderMode: ['inbox', 'all', 'custom'].includes(source.folderMode) ? source.folderMode : 'inbox',
+      monitoredFolders: Array.isArray(source.monitoredFolders) ? source.monitoredFolders.slice(0, 250) : [],
+      monitoredLabels: Array.isArray(source.monitoredLabels) ? source.monitoredLabels.slice(0, 250) : [],
+    };
+  }
+
+  function _applyImportedAccountSettings(account, settings) {
+    const source = settings && typeof settings === 'object' ? settings : {};
+    const imported = _cleanImportedAccountSettings(settings);
+    if (source.label !== undefined) account.label = imported.label;
+    if (source.initials !== undefined) account.initials = imported.initials;
+    if (source.color !== undefined) account.color = imported.color;
+    if (source.notificationsEnabled !== undefined) account.notificationsEnabled = imported.notificationsEnabled;
+    if (source.folderMode !== undefined) account.folderMode = imported.folderMode;
+    if (source.monitoredFolders !== undefined) account.monitoredFolders = imported.monitoredFolders;
+    if (source.monitoredLabels !== undefined) account.monitoredLabels = imported.monitoredLabels;
+  }
+
+  async function _savePendingAccountSettings() {
+    await browser.storage.local.set({
+      [PENDING_ACCOUNTS_KEY]: _pendingAccountSettings,
+    });
+  }
+
+  /** Apply and remove the imported placeholder matched by login or real email. */
+  function _consumePendingAccountSettings(account, ...identities) {
+    let key = null;
+    for (const identity of [account.email, account.username, ...identities]) {
+      key = _findPendingEmail(identity);
+      if (key) break;
+    }
+    if (!key) return false;
+    _applyImportedAccountSettings(account, _pendingAccountSettings[key]);
+    delete _pendingAccountSettings[key];
+    return true;
+  }
+
   /**
    * Export per-account settings (safe, non-sensitive data only).
    * Keyed by email so settings survive account re-login on another device.
    */
   function getAccountSettingsExport() {
-    const result = {};
+    // Include not-yet-connected identities so a sync round-trip never silently
+    // drops the account list before the user has signed in on this device.
+    const result = { ..._pendingAccountSettings };
     for (const a of _accounts) {
       result[a.email] = {
         label: a.label || '',
@@ -1043,36 +1154,51 @@ const ProtonAccounts = (() => {
     return result;
   }
 
-  /**
-   * Import per-account settings by matching email addresses.
-   * Only updates accounts that exist locally; ignores unknown emails.
-   */
+  /** Import settings and retain unknown identities as local sign-in placeholders. */
   async function importAccountSettings(accountSettingsMap) {
     if (!accountSettingsMap || typeof accountSettingsMap !== 'object') return;
     debugLog('[ProtonAccounts] Import account settings, keys:', Object.keys(accountSettingsMap),
       'local accounts:', _accounts.map(a => a.email));
-    let changed = false;
-    for (const a of _accounts) {
-      const imported = accountSettingsMap[a.email];
-      if (!imported) {
-        debugLog('[ProtonAccounts] No match for', a.email);
-        continue;
+    let accountsChanged = false;
+    let pendingChanged = false;
+    for (const [rawEmail, rawSettings] of Object.entries(accountSettingsMap)) {
+      const email = String(rawEmail || '').trim();
+      // Exported identities are Proton email addresses. Reject malformed keys so
+      // an edited/corrupt import cannot create arbitrary rows in the popup.
+      if (!email.includes('@') || email.length > 320) continue;
+      const account = _accounts.find(a =>
+        _normalizeAccountEmail(a.email) === _normalizeAccountEmail(email) ||
+        _normalizeAccountEmail(a.username) === _normalizeAccountEmail(email));
+      if (account) {
+        _applyImportedAccountSettings(account, rawSettings);
+        accountsChanged = true;
+        const staleKey = _findPendingEmail(email);
+        if (staleKey) {
+          delete _pendingAccountSettings[staleKey];
+          pendingChanged = true;
+        }
+      } else {
+        const existingKey = _findPendingEmail(email);
+        if (existingKey && existingKey !== email) delete _pendingAccountSettings[existingKey];
+        _pendingAccountSettings[email] = _cleanImportedAccountSettings(rawSettings);
+        pendingChanged = true;
       }
-      debugLog('[ProtonAccounts] Applying settings for', a.email);
-      if (imported.label !== undefined) a.label = imported.label;
-      if (imported.initials !== undefined) a.initials = imported.initials;
-      if (imported.color !== undefined) a.color = imported.color;
-      if (imported.notificationsEnabled !== undefined) a.notificationsEnabled = imported.notificationsEnabled;
-      if (imported.folderMode !== undefined) a.folderMode = imported.folderMode;
-      if (imported.monitoredFolders !== undefined) a.monitoredFolders = imported.monitoredFolders;
-      if (imported.monitoredLabels !== undefined) a.monitoredLabels = imported.monitoredLabels;
-      changed = true;
     }
-    if (changed) await _save();
+    if (accountsChanged) await _save();
+    if (pendingChanged) await _savePendingAccountSettings();
   }
 
   /** Remove an account, revoking the server-side session first. */
   async function removeAccount(id) {
+    if (String(id).startsWith('pending:')) {
+      const email = decodeURIComponent(String(id).slice('pending:'.length));
+      const key = _findPendingEmail(email);
+      if (key) {
+        delete _pendingAccountSettings[key];
+        await _savePendingAccountSettings();
+      }
+      return;
+    }
     const account = getAccount(id);
     if (account && account.uid && account.accessToken) {
       try {

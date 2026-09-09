@@ -605,6 +605,17 @@
         if (message.accountId) {
           (async () => {
             await ProtonAccounts.removeAccount(message.accountId);
+            // Removing either a connected account or an imported placeholder
+            // must propagate, otherwise the cloud copy would recreate it.
+            try {
+              const { syncEnabled } = await browser.storage.local.get('syncEnabled');
+              if (syncEnabled) {
+                await browser.storage.sync.set({
+                  accountSettings: ProtonAccounts.getAccountSettingsExport(),
+                });
+                await browser.storage.local.set({ lastSyncTime: new Date().toISOString() });
+              }
+            } catch (_) { /* sync storage may not be available */ }
             if (!ProtonAccounts.hasAccounts()) {
               ProtonPoller.stop();
               ProtonBadge.setLoggedOut();
@@ -1335,6 +1346,19 @@
       if (ret === false && !respondedSync) sendResponse();
     });
     return true;
+  });
+
+  // Receive account identities even when the Preferences page is closed. The
+  // payload contains display settings only; imported identities become local
+  // placeholders and never acquire credentials until the user signs in here.
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync' || !changes.accountSettings || !changes.accountSettings.newValue) return;
+    ensureInitialized().then(async () => {
+      const { syncEnabled } = await browser.storage.local.get('syncEnabled');
+      if (!syncEnabled) return;
+      await ProtonAccounts.importAccountSettings(changes.accountSettings.newValue);
+      await browser.storage.local.set({ lastSyncTime: new Date().toISOString() });
+    }).catch(err => console.warn('[LibreMail] Account sync import failed:', err.message));
   });
 
   // Drive upload data channel: the picker tab streams file chunks to the

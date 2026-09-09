@@ -25,6 +25,14 @@ All mail traffic goes directly between the extension and Proton services.
 LibreMail does not proxy or copy messages through a server operated by this
 project.
 
+## Configuration on another computer
+
+Export/import and Chrome Sync transfer preferences and account display
+identities, never passwords, tokens or encryption keys. Imported mailboxes are
+shown as **waiting for sign-in**: choose **Sign in** once on the new computer
+and LibreMail automatically applies the imported settings to that account.
+Each computer keeps its own independent Proton session.
+
 ## Install
 
 Install LibreMail from its official [Chrome Web Store listing](https://chromewebstore.google.com/detail/libremail-for-proton/gchdlakigbokddaiabpcjdianapmodha).

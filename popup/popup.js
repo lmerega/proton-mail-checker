@@ -438,6 +438,34 @@
       info.appendChild(email);
       info.appendChild(status);
 
+      if (acc.pendingConnection) {
+        li.classList.add('account-item-pending');
+        status.textContent = ProtonI18n.t('importedAccountNeedsSignIn');
+
+        const pendingActions = document.createElement('div');
+        pendingActions.className = 'account-actions account-pending-actions';
+
+        const connectBtn = document.createElement('button');
+        connectBtn.className = 'account-connect';
+        connectBtn.textContent = ProtonI18n.t('signIn');
+        connectBtn.addEventListener('click', () => {
+          _showReauthForm(acc.email || acc.username || '');
+        });
+        pendingActions.appendChild(connectBtn);
+
+        const removePendingBtn = document.createElement('button');
+        removePendingBtn.className = 'account-logout';
+        removePendingBtn.textContent = ProtonI18n.t('remove');
+        removePendingBtn.addEventListener('click', () =>
+          handleRemoveAccount(acc.id, acc.email, removePendingBtn));
+        pendingActions.appendChild(removePendingBtn);
+
+        li.appendChild(info);
+        li.appendChild(pendingActions);
+        accountsList.appendChild(li);
+        continue;
+      }
+
       // Collapsible details toggle
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'account-details hidden';

@@ -2192,6 +2192,11 @@ body[data-color-scheme="dark"] .dropdown-item:hover .dropdown-icon-wrap {
   background: var(--bg-secondary);
 }
 
+.account-item-pending {
+  border-color: color-mix(in srgb, var(--purple) 55%, var(--border));
+  background: color-mix(in srgb, var(--purple) 10%, var(--bg-secondary));
+}
+
 .account-info {
   display: flex;
   flex-direction: column;
@@ -2553,6 +2558,28 @@ body[data-color-scheme="dark"] .dropdown-item:hover .dropdown-icon-wrap {
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+}
+
+.account-pending-actions {
+  align-items: stretch;
+  gap: 6px;
+}
+
+.account-connect {
+  padding: 5px 10px;
+  border: 1px solid var(--purple);
+  border-radius: 6px;
+  color: #fff;
+  background: var(--purple);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.account-connect:hover {
+  filter: brightness(1.12);
 }
 
 .account-reorder {
