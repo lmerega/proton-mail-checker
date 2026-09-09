@@ -829,9 +829,9 @@
       const localSync = await browser.storage.local.get('syncEnabled');
       if (localSync.syncEnabled) {
         try {
-          const syncData = { settings: merged };
-          if (accountSettings) syncData.accountSettings = accountSettings;
-          await browser.storage.sync.set(syncData);
+          // Export again after import so locally connected mailboxes and
+          // identities coming from the file are both preserved in Chrome Sync.
+          await browser.storage.sync.set(await _collectSyncData());
           await _updateSyncTimestamp();
         } catch (e) { /* sync storage may not be available */ }
       }

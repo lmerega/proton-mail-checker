@@ -285,6 +285,17 @@
     // last account that happened to be active in the browser.
     try { await ProtonAccounts.ensureWebSession(accountId); }
     catch (err) { console.warn('[LibreMail] Could not verify Proton Web session:', err.message); }
+    // Publish the newly connected identity (never its session material) without
+    // waiting for the user to edit an account setting or press Sync now.
+    try {
+      const { syncEnabled } = await browser.storage.local.get('syncEnabled');
+      if (syncEnabled) {
+        await browser.storage.sync.set({
+          accountSettings: ProtonAccounts.getAccountSettingsExport(),
+        });
+        await browser.storage.local.set({ lastSyncTime: new Date().toISOString() });
+      }
+    } catch (_) { /* sync storage may not be available */ }
   }
 
   async function _tryLogin(username, password, captchaToken) {
