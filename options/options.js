@@ -315,6 +315,17 @@
     return syncData;
   }
 
+  /** Pull account identities first so a push from this computer cannot erase
+   * mailboxes that currently exist only in the Chrome Sync copy. */
+  async function _mergeSyncedAccountsIntoLocal() {
+    const synced = await browser.storage.sync.get('accountSettings');
+    if (!synced.accountSettings) return;
+    await browser.runtime.sendMessage({
+      type: 'IMPORT_ACCOUNT_SETTINGS',
+      accountSettings: synced.accountSettings,
+    });
+  }
+
   async function loadSettings() {
     const localData = await browser.storage.local.get(['settings', 'syncEnabled', 'debugLogging']);
     const isSyncEnabled = !!localData.syncEnabled;
@@ -674,9 +685,18 @@
     btnSyncNow.disabled = !enabled;
     await browser.storage.local.set({ syncEnabled: enabled });
     if (enabled) {
-      // Push current settings + per-account settings to sync
-      const syncData = await _collectSyncData();
-      try { await browser.storage.sync.set(syncData); } catch (e) { /* sync storage may not be available */ }
+      // Pull identities before the first push. This preserves the union when
+      // two computers were configured with different Proton accounts.
+      try {
+        const synced = await browser.storage.sync.get(['settings', 'accountSettings']);
+        if (synced.settings) {
+          await browser.storage.local.set({ settings: synced.settings });
+          browser.runtime.sendMessage({ type: 'SETTINGS_CHANGED' });
+        }
+        if (synced.accountSettings) await _mergeSyncedAccountsIntoLocal();
+        await browser.storage.sync.set(await _collectSyncData());
+        if (synced.settings) await loadSettings();
+      } catch (e) { /* sync storage may not be available */ }
       await _updateSyncTimestamp();
       showStatus(ProtonI18n.t('syncEnabled'));
     } else {
@@ -716,6 +736,9 @@
     const origText = btnSyncNow.textContent;
     btnSyncNow.textContent = '...';
     try {
+      // Merge remote identities before pushing, so explicit sync is safe on a
+      // computer whose locally authenticated account set is different.
+      await _mergeSyncedAccountsIntoLocal();
       const syncData = await _collectSyncData();
       await browser.storage.sync.set(syncData);
       await _updateSyncTimestamp();

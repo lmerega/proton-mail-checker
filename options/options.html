@@ -533,6 +533,12 @@
           <span data-i18n="syncSettings">Sync settings across devices (Chrome profile)</span>
         </label>
         <p class="option-hint" data-i18n="syncSettingsDesc">Synced data includes your account email addresses and per-account display settings (never passwords, tokens or keys). It is stored in your browser vendor's sync infrastructure.</p>
+        <ol class="sync-guide">
+          <li data-i18n="syncGuideExport">Export creates a JSON backup of preferences and mailbox identities. Keep it private: addresses are readable in the file.</li>
+          <li data-i18n="syncGuideImport">Import reads that file on this computer. Existing local mailboxes stay connected; missing ones appear in Mailboxes and wait for you to sign in once.</li>
+          <li data-i18n="syncGuideChrome">Sync uses the Chrome profile to keep preferences and mailbox identities aligned automatically. Use the same Chrome profile and enable Sync on every computer.</li>
+          <li data-i18n="syncGuideDifferentAccounts">If computers start with different mailboxes, their identities are combined. A mailbox already connected here remains connected; a mailbox known only from another computer appears as waiting for sign-in. Sessions are never copied.</li>
+        </ol>
         <div class="option-row sync-status-row">
           <button id="btn-sync-now" class="btn-action" data-i18n="syncNow">Sync now</button>
           <span id="sync-status" class="sync-status"></span>

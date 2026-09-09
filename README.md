@@ -28,10 +28,23 @@ project.
 ## Configuration on another computer
 
 Export/import and Chrome Sync transfer preferences and account display
-identities, never passwords, tokens or encryption keys. Imported mailboxes are
-shown as **waiting for sign-in**: choose **Sign in** once on the new computer
-and LibreMail automatically applies the imported settings to that account.
-Each computer keeps its own independent Proton session.
+identities, never passwords, tokens or encryption keys. Each computer keeps
+its own independent Proton session.
+
+- **Export** downloads a readable JSON backup containing the current
+  preferences and mailbox identities. Keep the file private and delete it when
+  it is no longer needed.
+- **Import** applies a JSON backup without disconnecting mailboxes already
+  authenticated on that computer. Imported mailboxes that are missing locally
+  appear as **waiting for sign-in**; choose **Sign in** once and LibreMail
+  automatically applies their imported settings.
+- **Sync** uses the signed-in Chrome profile. Enable it separately on every
+  computer using the same Chrome profile. LibreMail first merges mailbox
+  identities already stored by Chrome, then uploads the combined configuration.
+- If two computers initially contain different accounts, connected local
+  accounts remain untouched and the accounts received from the other computer
+  appear as waiting for sign-in. Their identities and display preferences are
+  shared, but authentication is always completed separately on each computer.
 
 ## Install
 
