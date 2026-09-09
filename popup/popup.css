@@ -258,6 +258,7 @@ body.standalone {
 /* States */
 .state {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2165,8 +2166,32 @@ body[data-color-scheme="dark"] .dropdown-item:hover .dropdown-icon-wrap {
 
 /* Accounts view */
 .accounts-view {
+  flex: 1;
+  min-height: 0;
   padding: 12px;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) var(--bg);
+}
+
+.accounts-view::-webkit-scrollbar {
+  width: 9px;
+}
+
+.accounts-view::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 999px;
+}
+
+.accounts-view::-webkit-scrollbar-thumb {
+  background: var(--purple);
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+}
+
+.accounts-view::-webkit-scrollbar-thumb:hover {
+  background: #7c9cff;
 }
 
 .accounts-list {

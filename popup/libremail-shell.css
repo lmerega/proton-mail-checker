@@ -169,6 +169,12 @@ body {
 .collapse-all-btn { border-radius: 8px; }
 
 .state { padding: 10px 12px 12px; }
+#state-accounts .accounts-view {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 .state-message,
 .accounts-view,
 .account-section,
